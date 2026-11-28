@@ -86,3 +86,36 @@ test('circle and rock-wall collisions use a forgiving inner hitbox', () => {
   assert.ok(clearance({ x: 240, y: 215, r: 12 }, wall) > 0);
   assert.ok(clearance({ x: 240, y: 205, r: 12 }, wall) < 0);
 });
+
+test('three collected stars award one combo bonus and shorten only the remaining dash cooldown', () => {
+  const e = start(), events = []; e.onEvent = event => events.push(event);
+  e.activateDash(); e.combo = 2; e.comboTime = 6;
+  for (let i = 0; i < 3; i++) {
+    e.addPickup('star', e.player.x, e.player.y); e.update(1 / 120);
+  }
+  assert.equal(e.stars, 3); assert.equal(e.points, 120); assert.equal(e.starChain, 0);
+  assert.equal(e.chains, 1); assert.equal(e.bestChain, 1);
+  assert.ok(Math.abs(e.dashCooldown - (8 - 3 / 120 - 1.5)) < .00001);
+  assert.equal(events.filter(x => x.type === 'chain').length, 1);
+  e.dashCooldown = .5;
+  for (let i = 0; i < 3; i++) { e.addPickup('star', e.player.x, e.player.y); e.update(1 / 120); }
+  assert.equal(e.dashCooldown, 0); assert.equal(e.chains, 2); assert.equal(e.bestChain, 2);
+});
+
+test('missing a star breaks the collection streak without removing earned score or the best streak', () => {
+  const e = start(); e.starChain = 2; e.chains = 3; e.bestChain = 3; e.points = 90;
+  e.addPickup('star', e.player.x - 40, 100); e.update(1 / 120);
+  assert.equal(e.starChain, 0); assert.equal(e.chains, 0); assert.equal(e.bestChain, 3); assert.equal(e.points, 90);
+  e.start('normal', 1); assert.equal(e.bestChain, 0); assert.equal(e.starChain, 0);
+});
+
+test('interpolation samples describe the immediately preceding physics step and reset after resizing', () => {
+  const e = start(); e.addPickup('star', 1000, 100);
+  e.obstacles.push({kind: 'rock', x: 900, y: 100, r: 25, age: 0, phase: 0, group: 1, closest: Infinity});
+  const before = {y: e.player.y, distance: e.distance, x: e.pickups[0].x}; e.update(1 / 120);
+  assert.equal(e.player.py, before.y); assert.equal(e.previousDistance, before.distance); assert.equal(e.previousTime, 0);
+  assert.equal(e.pickups[0].px, before.x); assert.ok(e.pickups[0].x < e.pickups[0].px);
+  e.resize(320); assert.equal(e.width, 320); assert.equal(e.pickups[0].px, e.pickups[0].x); assert.equal(e.player.py, e.player.y);
+  e.time = 150; e.update(1 / 120);
+  assert.ok((e.width - e.player.x + 70) / e.speed >= 1.3 - .0001);
+});

@@ -102,7 +102,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined')installAppearance(
           <div class="hud-right"><span class="star-value">✦ <b id="starsValue">0</b></span><button id="pauseButton" class="icon-button pause-button" title="Tạm dừng (P)" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
         </div>
         <div class="run-message" id="runMessage" aria-live="polite"></div>
-        <div id="shieldLabel" class="shield-label" hidden>LÁ CHẮN <span></span></div>
+        <div id="shieldLabel" class="shield-label" hidden>LÁ CHẮN <span id="shieldTime"></span></div>
+        <div id="chainHUD" class="chain-hud" hidden><div><span id="chainTitle">NHẶT 3 SAO LIỀN</span><b id="chainValue">0 / 3</b></div><span class="chain-track"><i id="chainFill"></i></span><small>Thêm điểm · Hồi Lướt nhanh</small></div>
         <button id="dashButton" class="dash-button" hidden><span class="dash-icon">ϟ</span><span><b id="dashTitle">LƯỚT</b><small id="dashHint">SHIFT / D</small></span><span class="dash-track"><i id="dashFill"></i></span></button>
 
         <div class="screen welcome-screen" id="welcomeScreen">
@@ -112,7 +113,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined')installAppearance(
             <p class="intro">Bầu trời rộng vậy.<br>Mà sao thứ gì cũng nhắm vào mình?</p>
             <div class="mode-switch" role="group" aria-label="Độ khó"><button data-mode="easy" aria-pressed="false"><span>01</span> Thử tay</button><button data-mode="normal" class="selected" aria-pressed="true"><span>02</span> Căng thật</button><button data-mode="hard" aria-pressed="false"><span>03</span> Đừng cáu</button></div>
             <p class="mode-description" id="modeDescription">Vừa đủ khó để muốn thử thêm một lần.</p>
-            <div class="start-row"><button id="startButton" class="primary-button">BAY THÔI <span>↗</span></button><button id="dailyButton" class="daily-button"><span class="daily-spark">✧</span><span>Đường bay hôm nay<small>Cùng đường bay · Thi tài với bạn</small></span></button></div>
+            <div class="start-row"><button id="startButton" class="primary-button">BAY THÔI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button><button id="dailyButton" class="daily-button"><span class="daily-spark">✧</span><span>Đường bay hôm nay<small>Cùng đường bay · Thi tài với bạn</small></span></button></div>
             <div class="welcome-bottom"><span><span class="key">SPACE</span> hoặc chạm để bay</span><span><span class="key">SHIFT</span> để lướt</span></div>
           </div>
           <div class="flight-stamp" aria-hidden="true"><span>NHỎ NHƯNG</span><b>CÓ VÕ.</b><span>↖ đó là bạn</span></div>
@@ -127,10 +128,11 @@ if(typeof window!=='undefined'&&typeof document!=='undefined')installAppearance(
           <div class="result-stats"><div><b id="finalDistance">0 m</b><span>Quãng đường</span></div><div><b id="finalStars">0</b><span>Sao nhặt được</span></div><div><b id="finalNear">0</b><span>Pha né sát</span></div></div>
           <div class="medal-row"><span id="medalName">TẬP BAY</span><span id="medalTarget">Mốc tiếp theo: 250</span></div><div class="medal-track"><i id="medalFill"></i></div>
           <p class="result-tip" id="resultTip">Mẹo: nhịp chạm đều giúp chim giữ độ cao.</p>
+          <p class="chain-result" id="chainResult"></p>
           <button id="retryButton" class="primary-button">BAY LẠI <span>↻</span></button><div class="result-actions"><button id="shareButton" class="text-button">Chia sẻ điểm ↗</button><button id="homeButton" class="text-button">Chọn độ khó</button></div><p id="shareStatus" class="share-status" role="status"></p>
         </div></div>
 
-        <div class="screen modal-screen" id="helpScreen" role="dialog" aria-modal="true" aria-label="Hướng dẫn chơi" hidden><div class="modal-card help-card"><span class="eyebrow">HƯỚNG DẪN SINH TỒN</span><h2>Bay thì dễ.<br>Sống mới khó.</h2><ul class="help-list"><li><span class="help-symbol">↑</span><div><b>Chạm / Space / ↑</b><p>Vỗ cánh để bay lên. Thả để hạ xuống. Giữ để vỗ liên tục.</p></div></li><li><span class="help-symbol cyan">ϟ</span><div><b>Shift / D hoặc nút Lướt</b><p>Xuyên chướng ngại trong 0,55 giây. Hồi sau 8 giây.</p></div></li><li><span class="help-symbol gold">✦</span><div><b>Né sát, nhặt sao</b><p>Né sát cộng điểm và tăng combo. Sao cộng 10 điểm × combo.</p></div></li><li><span class="help-symbol red">!</span><div><b>Nhìn dấu cảnh báo</b><p>Vệt đỏ báo bom rơi. Chạm đất hoặc trần vẫn kết thúc chuyến bay.</p></div></li></ul><label class="motion-option"><input id="motionCheckbox" type="checkbox"> Giảm rung và hiệu ứng chuyển động</label><button id="closeHelpButton" class="primary-button">HIỂU RỒI <span>→</span></button><small class="help-footer">P / Esc: tạm dừng · Kỷ lục lưu trên máy · Không cần đăng nhập</small></div></div>
+        <div class="screen modal-screen" id="helpScreen" role="dialog" aria-modal="true" aria-label="Hướng dẫn chơi" hidden><div class="modal-card help-card"><span class="eyebrow">HƯỚNG DẪN SINH TỒN</span><h2>Bay thì dễ.<br>Sống mới khó.</h2><ul class="help-list"><li><span class="help-symbol">↑</span><div><b>Chạm / Space / ↑</b><p>Vỗ cánh để bay lên. Thả để hạ xuống. Giữ để vỗ liên tục.</p></div></li><li><span class="help-symbol cyan">ϟ</span><div><b>Shift / D hoặc nút Lướt</b><p>Xuyên chướng ngại trong 0,55 giây. Hồi sau 8 giây.</p></div></li><li><span class="help-symbol gold">✦</span><div><b>Né sát, nhặt sao</b><p>Né sát tăng combo. Sao cộng 10 điểm × combo. Nhặt 3 sao liền: thưởng 30 điểm × combo và giảm 1,5 giây hồi Lướt.</p></div></li><li><span class="help-symbol red">!</span><div><b>Nhìn dấu cảnh báo</b><p>Vệt đỏ báo bom rơi. Chạm đất hoặc trần vẫn kết thúc chuyến bay.</p></div></li></ul><label class="motion-option"><input id="motionCheckbox" type="checkbox"> Giảm rung và hiệu ứng chuyển động</label><button id="closeHelpButton" class="primary-button">HIỂU RỒI <span>→</span></button><small class="help-footer">P / Esc: tạm dừng · Kỷ lục lưu trên máy · Không cần đăng nhập</small></div></div>
         <div class="scene-caption" id="sceneCaption">01 / HOÀNG HÔN TRÊN THUNG LŨNG</div>
       </section>
 
@@ -139,7 +141,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined')installAppearance(
 <noscript><p class="noscript">Bạn cần bật JavaScript để chơi game.</p></noscript>
 </div></main><footer id="ncn-footer" class="ncn-ui"><a class="ncn-footer-brand" href="/"><span data-ncn-config="brand">NCN</span><small>nguyencongnghe.com</small></a><p>Công cụ cho ngày làm việc của bạn.</p><div><a class="ncn-footer-line" href="https://line.me/ti/p/dLN_MZNtTG" target="_blank" rel="noopener noreferrer" data-ncn-admin-line>Line Admin ↗</a><a href="https://line.me/R/ti/g/g2w-fXhc4e" target="_blank" rel="noopener noreferrer" data-ncn-admin-group>Group Line ↗</a><a href="/thu-vien/">Thư viện</a></div></footer></div>
 <script src="core.js"></script>
-<script type="module" src="game.js?v=20261027-bubble-1"></script>
+<script type="module" src="game.js?v=20261129-flight-3d-1"></script>
 <script type="module" src="/assets/ncn-theme/theme.js?v=20261025-sync-1"></script>
 <script type="module" src="/assets/ncn-theme/announcements.js?v=20261024-notice-loop-2"></script>
 </body></html>
