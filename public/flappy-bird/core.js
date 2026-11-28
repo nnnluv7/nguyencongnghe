@@ -45,19 +45,22 @@
     emit(type, data = {}) { this.onEvent({ type, ...data }); }
     resize(width) {
       const oldWidth = this.width, oldX = this.player.x;
-      this.width = Math.max(400, width);
+      this.width = Math.max(320, width);
       this.player.x = Math.min(210, this.width * .25);
-      for (const o of [...this.obstacles, ...this.pickups]) o.x = this.player.x + (o.x - oldX) * this.width / oldWidth;
+      for (const o of [...this.obstacles, ...this.pickups]) { o.x = this.player.x + (o.x - oldX) * this.width / oldWidth; o.px = o.x; o.py = o.y; }
+      this.player.py = this.player.y;
     }
     start(mode = 'normal', seed = Date.now()) {
       this.mode = MODES[mode] ? mode : 'normal'; this.settings = MODES[this.mode];
       this.seed = Number(seed) >>> 0; this.random = seededRandom(this.seed);
       this.status = 'playing'; this.time = 0; this.distance = 0; this.points = 0; this.score = 0;
       this.stars = 0; this.nearMisses = 0; this.combo = 1; this.comboTime = 0;
+      this.starChain = 0; this.chains = 0; this.bestChain = 0;
       this.dash = 0; this.dashCooldown = 0; this.shield = this.mode === 'easy' ? 8 : 0; this.invulnerable = 0;
       this.level = 1; this.speed = this.settings.speed; this.wave = 0; this.lastPattern = '';
       this.spawnClock = 1.5; this.lastGap = 310; this.holdClock = 0; this.obstacles = []; this.pickups = [];
       this.scoredGroups = new Set(); this.reason = ''; this.player.y = 310; this.player.vy = -100; this.player.wing = 0;
+      this.player.py = this.player.y; this.previousDistance = 0; this.previousTime = 0;
       this.emit('start');
     }
     flap() {
@@ -122,6 +125,11 @@
       if (this.status !== 'playing') return;
       dt = clamp(dt, 0, .034);
       const p = this.player, cfg = this.settings;
+      // One previous simulation sample lets every display refresh interpolate
+      // smoothly, including 90/120/144 Hz screens. Collisions stay at 120 Hz.
+      this.previousTime = this.time; this.previousDistance = this.distance; p.py = p.y;
+      for (const o of this.obstacles) { o.px = o.x; o.py = o.y; }
+      for (const s of this.pickups) { s.px = s.x; s.py = s.y; }
       this.time += dt; this.distance += this.speed * dt / 10;
       this.dash = Math.max(0, this.dash - dt); this.dashCooldown = Math.max(0, this.dashCooldown - dt);
       this.shield = Math.max(0, this.shield - dt); this.invulnerable = Math.max(0, this.invulnerable - dt);
@@ -132,7 +140,7 @@
       const level = Math.min(10, 1 + Math.floor(this.time / 15));
       if (level !== this.level) { this.level = level; this.emit('level', { level }); }
       // Narrow screens retain at least 1.3 seconds of horizontal warning.
-      this.speed = Math.min(cfg.speed + (this.level - 1) * 13, Math.max(cfg.speed, (this.width - p.x + 70) / 1.3));
+      this.speed = Math.min(cfg.speed + (this.level - 1) * 13, (this.width - p.x + 70) / 1.3);
       this.spawnClock -= dt;
       if (this.spawnClock <= 0) {
         this.spawnWave();
@@ -171,8 +179,20 @@
         s.x -= this.speed * dt;
         if (Math.hypot(s.x - p.x, s.y - p.y) < s.r + p.r + 3) {
           s.remove = true;
-          if (s.kind === 'star') { const points = 10 * this.combo; this.stars++; this.points += points; this.emit('star', { x: s.x, y: s.y, points }); }
+          if (s.kind === 'star') {
+            const points = 10 * this.combo; this.stars++; this.points += points; this.starChain++;
+            this.emit('star', { x: s.x, y: s.y, points });
+            if (this.starChain === 3) {
+              this.starChain = 0; this.chains++; this.bestChain = Math.max(this.bestChain, this.chains);
+              const bonus = 30 * this.combo; this.points += bonus;
+              this.dashCooldown = Math.max(0, this.dashCooldown - 1.5);
+              this.emit('chain', { x: p.x, y: p.y - 40, points: bonus, chains: this.chains });
+            }
+          }
           else { this.shield = 8; this.emit('shield', { x: s.x, y: s.y }); }
+        }
+        if (!s.remove && s.kind === 'star' && s.x + s.r < p.x - p.r) {
+          s.remove = true; this.starChain = 0; this.chains = 0;
         }
       }
       this.pickups = this.pickups.filter(s => !s.remove && s.x > -30);

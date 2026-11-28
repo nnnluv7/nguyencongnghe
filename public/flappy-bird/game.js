@@ -1,5 +1,6 @@
 import {mountScores} from '../assets/ncn-arcade/arcade.js?v=20261027-photo-save-1';
 import {installScrollUI} from '../assets/ncn-theme/scroll-ui.js?v=20261024-compact-1';
+import {FlightPainter} from './render.js';
 const scrollUI = installScrollUI();
 (function () {
   'use strict';
@@ -7,6 +8,7 @@ const scrollUI = installScrollUI();
   const $ = id => document.getElementById(id);
   const canvas = $('gameCanvas'), ctx = canvas.getContext('2d'), shell = $('gameShell');
   if (!ctx) { $('startButton').disabled = true; $('modeDescription').textContent = 'Trình duyệt này chưa hỗ trợ Canvas. Hãy thử Chrome, Safari hoặc Edge.'; return; }
+  const painter = new FlightPainter(canvas);
   const storageKey = 'ncn-flight-v1';
   let saved = {}, persistent = true;
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {}; } catch (_) { persistent = false; }
@@ -15,10 +17,12 @@ const scrollUI = installScrollUI();
   let muted = saved.muted === true;
   let reduced = typeof saved.reduced === 'boolean' ? saved.reduced : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mode = 'normal', daily = false, challengeDate = '', recordBefore = 0, bestThisRun = 0;
-  let width = 1080, ratio = 1, held = false, pointerId = null, flapKeys = new Set();
-  let lastFrame = 0, accumulator = 0, visualTime = 0, camera = 0, shake = 0, flash = 0;
+  let width = 1080, held = false, pointerId = null, flapKeys = new Set();
+  let lastFrame = 0, accumulator = 0, visualTime = 0, camera = 0, shake = 0, flash = 0, lastHUD = 0;
+  const hudValues = new Map();
+  const text = (id, value) => { if (hudValues.get(id) !== value) { hudValues.set(id, value); $(id).textContent = value; } };
   let deadAt = 0, overPresented = false, messageUntil = 0, helpPrevious = 'ready';
-  let particles = [], floaters = [], audioContext = null, viewScore = -1, viewStars = -1;
+  let particles = [], floaters = [], audioContext = null;
   const engine = new Engine({ width, onEvent: onEvent });
   const phases = ['KHỞI ĐỘNG', 'GIÓ ĐỔI CHIỀU', 'BẦU TRỜI NỔI LOẠN', 'CĂNG RỒI ĐẤY', 'ĐỪNG CHỚP MẮT', 'KHÔNG PHẢI DẠNG VỪA', 'PHẢN XẠ THẦN SẦU', 'BẬC THẦY BẦU TRỜI', 'CÒN BAY LÀ CÒN GỠ', 'HUYỀN THOẠI'];
   const descriptions = { easy: 'Khe rộng, bay chậm. Tặng lá chắn trong 8 giây đầu.', normal: 'Vừa đủ khó để muốn thử thêm một lần.', hard: 'Bay nhanh, khe hẹp. Tay vững thì cứ thử.' };
@@ -73,6 +77,7 @@ const scrollUI = installScrollUI();
   function sound(type) {
     if (type === 'flap') tone(360, .065, 'sine', .018, 620);
     if (type === 'star') tone(900 + engine.combo * 95, .1, 'sine', .035, 1600);
+    if (type === 'chain') tone(740, .24, 'triangle', .04, 1800);
     if (type === 'near') { tone(600, .16, 'triangle', .05, 1400); }
     if (type === 'dash') tone(220, .25, 'sawtooth', .018, 1300);
     if (type === 'shield') tone(430, .25, 'sine', .04, 1350);
@@ -93,6 +98,7 @@ const scrollUI = installScrollUI();
   function onEvent(e) {
     sound(e.type);
     if (e.type === 'star') { burst(e.x, e.y, '#ffda80', 7, 90); floater('+' + e.points, e.x, e.y - 16); }
+    if (e.type === 'chain') { burst(e.x, e.y + 20, '#ffe5a0', 16, 120); floater('BỘ 3 SAO +' + e.points, e.x + 25, e.y, '#fff0b3'); message('ĐỦ 3 SAO · +' + e.points + ' ĐIỂM · HỒI LƯỚT NHANH', 1.8); }
     if (e.type === 'near') { burst(e.x, e.y + 20, '#6ce9cf', 10); floater('NÉ SÁT +' + e.points, e.x + 20, e.y, '#8ff4d8'); }
     if (e.type === 'shield') { burst(e.x, e.y, '#7dedde', 20); message('LÁ CHẮN · 8 GIÂY BẢO VỆ'); }
     if (e.type === 'shieldBreak') { burst(e.x, e.y, '#78efdf', 24, 200); shake = reduced ? 0 : 3; }
@@ -104,7 +110,7 @@ const scrollUI = installScrollUI();
       held = false; flapKeys.clear(); deadAt = visualTime; overPresented = false;
       burst(e.x, e.y, '#77dfcb', 24, 210); burst(e.x, e.y, '#ff946d', 14, 180);
       shake = reduced ? 0 : 9; flash = reduced ? 0 : .13;
-      $('dashButton').hidden = true; $('shieldLabel').hidden = true;
+      $('dashButton').hidden = true; $('shieldLabel').hidden = true; $('chainHUD').hidden = true;
       bestThisRun = engine.score; recordBefore = currentRecord();
       if (daily) { records.date = challengeDate; records.daily = Math.max(recordBefore, bestThisRun); }
       else records[mode] = Math.max(recordBefore, bestThisRun);
@@ -124,19 +130,19 @@ const scrollUI = installScrollUI();
     if(!await scores.begin({mode:isDaily?'daily':mode,date:keepDate?challengeDate:sharedDate()||localDate()}))return;
     daily = isDaily;
     if (daily && !keepDate) challengeDate = sharedDate() || localDate();
-    audioUnlock(); held = false; flapKeys.clear(); pointerId = null; accumulator = 0;
+    audioUnlock(); held = false; flapKeys.clear(); pointerId = null; accumulator = 0; lastFrame = 0; lastHUD = 0;
     particles = []; floaters = []; shake = 0; flash = 0; camera = 0; overPresented = false;
     const seed = daily ? hash('ncn-flight-2026-v1:' + challengeDate) : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
     engine.start(daily ? 'normal' : mode, seed);
     for (const id of ['welcomeScreen', 'overScreen', 'pauseScreen', 'helpScreen']) $(id).hidden = true;
-    $('hud').hidden = false; $('dashButton').hidden = false; $('sceneCaption').hidden = true;
-    $('shareStatus').textContent = ''; viewScore = -1; viewStars = -1;
-    updateLevel(); updateHUD(); canvas.focus({ preventScroll: true });
+    $('hud').hidden = false; $('chainHUD').hidden = false; $('dashButton').hidden = false; $('sceneCaption').hidden = true;
+    $('shareStatus').textContent = '';
+    updateLevel(); updateHUD(); shell.scrollIntoView({block: 'start', behavior: 'instant'}); canvas.focus({ preventScroll: true });
     message('CHẠM ĐỂ BAY · SHIFT / ϟ ĐỂ LƯỚT', 2.4);
   }
   function home() {
     engine.status = 'ready'; held = false; flapKeys.clear(); accumulator = 0;
-    ['overScreen', 'pauseScreen', 'helpScreen', 'hud', 'dashButton', 'shieldLabel'].forEach(id => $(id).hidden = true);
+    ['overScreen', 'pauseScreen', 'helpScreen', 'hud', 'dashButton', 'shieldLabel', 'chainHUD'].forEach(id => $(id).hidden = true);
     $('welcomeScreen').hidden = false; $('sceneCaption').hidden = false; $('runMessage').classList.remove('show');
     updateRecords(); $('startButton').focus({ preventScroll: true });
   }
@@ -152,7 +158,7 @@ const scrollUI = installScrollUI();
   function resume() {
     if (engine.status !== 'paused' || externalPanel()) return;
     $('pauseScreen').hidden = true; $('helpScreen').hidden = true; $('dashButton').hidden = false;
-    held = false; flapKeys.clear(); accumulator = 0; engine.resume(); canvas.focus({ preventScroll: true }); audioUnlock();
+    held = false; flapKeys.clear(); accumulator = 0; lastFrame = 0; engine.resume(); canvas.focus({ preventScroll: true }); audioUnlock();
   }
   function showHelp() {
     if (!$('helpScreen').hidden) return;
@@ -181,184 +187,45 @@ const scrollUI = installScrollUI();
     $('medalName').textContent = '✦ ' + medal.name;
     $('medalTarget').textContent = next ? 'Mốc tiếp theo: ' + next.at.toLocaleString('vi-VN') : 'Đã chạm mốc cao nhất';
     $('medalFill').style.width = (next ? clamp((bestThisRun - medal.at) / (next.at - medal.at) * 100, 0, 100) : 100) + '%';
+    $('chainResult').textContent = 'Bộ 3 sao: ' + engine.bestChain + ' liên tiếp · Nhặt đủ bộ giúp hồi Lướt nhanh hơn.';
     if (!persistent) $('resultTip').textContent += ' Điểm chỉ được giữ trong phiên này.';
     $('overScreen').hidden = false; $('retryButton').focus({ preventScroll: true });
   }
   function updateHUD() {
-    if (engine.score !== viewScore) { $('scoreValue').textContent = engine.score; viewScore = engine.score; }
-    if (engine.stars !== viewStars) { $('starsValue').textContent = engine.stars; viewStars = engine.stars; }
-    $('distanceValue').textContent = Math.floor(engine.distance) + ' m';
-    $('comboValue').textContent = engine.combo > 1 ? 'COMBO ×' + engine.combo : '';
+    text('scoreValue', engine.score); text('starsValue', engine.stars);
+    text('distanceValue', Math.floor(engine.distance) + ' m');
+    text('comboValue', engine.combo > 1 ? 'COMBO ×' + engine.combo : '');
+    text('chainValue', engine.starChain + ' / 3');
+    text('chainTitle', engine.chains > 0 ? 'CHUỖI ×' + engine.chains : 'NHẶT 3 SAO LIỀN');
+    $('chainFill').style.transform = 'scaleX(' + engine.starChain / 3 + ')';
     const ready = engine.dashCooldown <= 0;
-    $('dashButton').disabled = !ready; $('dashTitle').textContent = ready ? 'LƯỚT' : engine.dashCooldown.toFixed(1) + 's';
-    $('dashHint').textContent = ready ? 'SHIFT / D' : 'ĐANG HỒI'; $('dashFill').style.width = ((8 - engine.dashCooldown) / 8 * 100) + '%';
-    $('shieldLabel').hidden = engine.shield <= 0; $('shieldLabel').querySelector('span').textContent = engine.shield.toFixed(1) + 's';
+    if ($('dashButton').disabled === ready) $('dashButton').disabled = !ready;
+    text('dashTitle', ready ? 'LƯỚT' : engine.dashCooldown.toFixed(1) + 's');
+    text('dashHint', ready ? 'SHIFT / D' : 'ĐANG HỒI'); $('dashFill').style.transform = 'scaleX(' + (8 - engine.dashCooldown) / 8 + ')';
+    const shieldHidden = engine.shield <= 0;
+    if ($('shieldLabel').hidden !== shieldHidden) $('shieldLabel').hidden = shieldHidden;
+    text('shieldTime', engine.shield.toFixed(1) + 's');
   }
   function resize() {
     const rect = shell.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const nextWidth = Math.max(400, 640 * rect.width / rect.height);
+    const nextWidth = Math.max(320, 640 * rect.width / rect.height);
     if (Math.abs(nextWidth - width) > 100 && engine.status === 'playing') pause();
-    width = nextWidth; engine.resize(width); ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(rect.width * ratio); canvas.height = Math.round(rect.height * ratio);
+    if (Math.abs(nextWidth - width) > .01) { width = nextWidth; engine.resize(width); }
+    painter.resize(width, rect.width, rect.height);
   }
-  // All artwork is drawn locally. No images, font downloads or third-party scripts.
-  function ellipse(x, y, rx, ry, color, rotation = 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2); ctx.fill(); }
-  function polygon(points, color) { ctx.fillStyle = color; ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
-  function pathLine(points, color, w = 2) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
-  function star(x, y, radius, color, rotation = 0) {
-    const pts = [];
-    for (let i = 0; i < 10; i++) { const a = rotation - Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? radius * .46 : radius; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
-    polygon(pts, color);
-  }
-  function mountains(base, amplitude, period, scroll, dark, light) {
-    const shift = (camera * scroll) % period;
-    const points = [[-period, 670]];
-    for (let i = -2; i < width / period + 3; i++) {
-      const x = i * period - shift, y = base - amplitude * (.75 + .25 * Math.sin(i * 2.4));
-      points.push([x, base], [x + period * .42, y], [x + period, base + 25]);
-    }
-    points.push([width + period * 2, 670]); polygon(points, dark);
-    for (let i = -2; i < width / period + 3; i++) {
-      const x = i * period - shift, y = base - amplitude * (.75 + .25 * Math.sin(i * 2.4));
-      polygon([[x + period * .42, y], [x + period * .57, base + 12], [x + period, base + 25]], light);
-    }
-  }
-  function drawSky() {
-    const gradient = ctx.createLinearGradient(0, 0, 0, 640);
-    gradient.addColorStop(0, '#242740'); gradient.addColorStop(.38, '#5a4a69'); gradient.addColorStop(.75, '#b67a86'); gradient.addColorStop(1, '#e5a28a');
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, 640);
-    const sunX = width * .78, sunY = 182, sunR = width < 600 ? 65 : 83;
-    const glow = ctx.createRadialGradient(sunX, sunY, 35, sunX, sunY, sunR * 2.5);
-    glow.addColorStop(0, '#ffd5a51f'); glow.addColorStop(1, '#ffd5a500');
-    ctx.fillStyle = glow; ctx.fillRect(sunX - 230, sunY - 230, 460, 460);
-    ellipse(sunX, sunY, sunR, sunR, '#ffd0a2');
-    ctx.strokeStyle = '#f2c4ac22'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sunX, sunY, sunR + 17, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 39; i++) {
-      const x = ((i * 193.7 + 34 - camera * .025) % (width + 30) + width + 30) % (width + 30), y = 38 + ((i * 71.3) % 215);
-      ctx.globalAlpha = .25 + .2 * Math.sin(i + visualTime * .6);
-      if (i % 9 === 0) { pathLine([[x - 3, y], [x + 3, y]], '#ffe8ca', 1); pathLine([[x, y - 3], [x, y + 3]], '#ffe8ca', 1); }
-      else ellipse(x, y, 1, 1, '#ffe8ca');
-    } ctx.globalAlpha = 1;
-    for (let i = 0; i < 7; i++) {
-      const x = ((i * 234 + 60 - camera * .055) % (width + 260) + width + 260) % (width + 260) - 100, y = 175 + (i % 3) * 62;
-      ellipse(x, y, 95, 10, '#be9baa24'); ellipse(x - 30, y - 8, 40, 14, '#be9baa24');
-    }
-    mountains(438, 160, 290, .09, '#69617c', '#81718a');
-    mountains(510, 154, 350, .19, '#4d506d', '#5d5b78');
-    mountains(610, 165, 245, .34, '#343e58', '#444960');
-    ctx.fillStyle = '#192d43'; ctx.fillRect(0, 609, width, 31);
-    for (let i = -1; i < width / 83 + 2; i++) {
-      const x = i * 83 - camera * .55 % 83;
-      polygon([[x, 623], [x + 14, 601], [x + 43, 612], [x + 57, 598], [x + 83, 623]], '#26374e');
-    }
-    ctx.fillStyle = '#ffaa753a'; ctx.fillRect(0, 607, width, 2);
-    ctx.fillStyle = '#1c233b88'; ctx.fillRect(0, 0, width, 22);
-    pathLine([[0, 24], [width, 24]], '#b1a0c335', 1);
-    for (let i = 0; i < width / 95; i++) polygon([[i * 95 + 24, 0], [i * 95 + 37, 27], [i * 95 + 44, 0]], '#292a42');
-  }
-  function drawBird(x, y, size = 1, angle = 0, wing = 0, shield = false) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(size, size);
-    if (shield) { ctx.strokeStyle = '#80f3dfaa'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 34 + Math.sin(visualTime * 5) * 1.5, 0, Math.PI * 2); ctx.stroke(); ellipse(0, 0, 33, 33, '#63f3dc0d'); }
-    const flutter = Math.sin(visualTime * 15) * 4 + wing * 6;
-    polygon([[-19, -3], [-39, -15], [-31, 0], [-42, 5], [-18, 11]], '#38b8ae');
-    polygon([[-6, 14], [-24, 22 + flutter * .25], [-41, 16], [-33, 29], [-15, 25], [7, 18]], '#ed715c');
-    ellipse(0, 0, 26, 20, '#5de0c5'); ellipse(6, 8, 18, 12, '#9df3d1');
-    ellipse(-9, 7 - flutter * .4, 14, 9 + flutter * .25, '#27ac9f', -.35 - wing * .4);
-    ellipse(13, -7, 10, 11, '#fff4d9'); ellipse(17, -7, 3.8, 5, '#202b3e'); ellipse(18, -9, 1.3, 1.5, '#ffffff');
-    polygon([[24, -3], [40, 3], [24, 8]], '#ffba5c'); pathLine([[26, 2], [37, 3]], '#d37e3c', 1.1);
-    pathLine([[7, -18], [18, -20]], '#278c88', 2);
-    ellipse(15, 7, 4, 2.3, '#f7b0a375');
-    ctx.restore();
-  }
-  function drawEagle(o) {
-    ctx.save(); ctx.translate(o.x, o.y);
-    const f = Math.sin(o.age * 8 + o.phase) * 17;
-    polygon([[5, 4], [48, 10], [57, 0], [39, -4], [23, -7]], '#a47e66');
-    polygon([[-8, -4], [15, -35 - f], [49, -30 - f], [34, -17 - f * .6], [18, 0], [2, 14]], '#b98a68');
-    polygon([[2, 0], [17, 22 + f], [43, 26 + f], [29, 10], [11, -5]], '#825f55');
-    ellipse(3, 4, 24, 13, '#aa7b5d'); ellipse(-18, 0, 15, 12, '#fff0d4');
-    polygon([[-30, -1], [-45, 6], [-29, 7], [-26, 11]], '#f4b65b');
-    ellipse(-24, -1, 2.7, 3.2, '#293143'); pathLine([[-31, -9], [-19, -5]], '#67504b', 2.6);
-    ctx.restore();
-  }
-  function drawRock(o) {
-    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.age * .4 + o.phase);
-    const r = o.r + 3, points = [];
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, v = r * (.91 + .08 * Math.sin(i * 6 + o.phase)); points.push([Math.cos(a) * v, Math.sin(a) * v]); }
-    polygon(points, '#646079');
-    polygon([points[4], points[5], points[6], [-3, -4]], '#9990a1');
-    polygon([points[0], points[1], points[2], [3, -2]], '#43465f');
-    pathLine([[-19, -12], [-3, -2], [-7, 17]], '#b4a4af55', 2);
-    ctx.restore();
-  }
-  function drawWall(o) {
-    const x = o.x, y = o.y, w = o.w, h = o.h;
-    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#48475f'); g.addColorStop(.45, '#7e7285'); g.addColorStop(1, '#45465f');
-    const tip = o.top ? y + h : y;
-    if (o.top) polygon([[x + 6, 0], [x + w - 7, 0], [x + w, h - 25], [x + w - 14, h - 3], [x + 40, h - 9], [x + 16, h], [x, h - 23]], g);
-    else polygon([[x, 640], [x, y + 27], [x + 18, y], [x + 40, y + 8], [x + w - 17, y + 2], [x + w, y + 22], [x + w - 6, 640]], g);
-    polygon([[x + 10, o.top ? 0 : 640], [x + 23, tip + (o.top ? -13 : 14)], [x + 37, tip + (o.top ? -9 : 12)], [x + 31, o.top ? 0 : 640]], '#b4a0a023');
-    for (let i = 0; i < Math.floor(h / 65); i++) { const cy = o.top ? tip - 28 - i * 65 : tip + 30 + i * 65; pathLine([[x + 8, cy - 8], [x + 38, cy], [x + 27, cy + 19]], '#302f494a', 2); }
-    pathLine([[x + 18, tip + (o.top ? -2 : 3)], [x + 39, tip + (o.top ? -8 : 8)], [x + 58, tip + (o.top ? -3 : 3)]], '#c1a3a280', 2);
-  }
-  function drawBomb(o) {
-    if (o.warning > 0) {
-      ctx.save(); ctx.strokeStyle = '#ff9a7950'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); pathLine([[o.x, 60], [o.x, 602]], '#ff997866', 2); ctx.setLineDash([]);
-      const cy = 70; ellipse(o.x, cy, 22, 22, '#6c3d49aa'); ctx.strokeStyle = '#ffb08a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(o.x, cy, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (o.warning / 1.25)); ctx.stroke();
-      ctx.font = 'bold 23px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe1c0'; ctx.fillText('!', o.x, cy + 8); ctx.restore(); return;
-    }
-    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.sin(o.age * 3) * .15);
-    ellipse(0, 0, 23, 23, '#232b40'); ctx.strokeStyle = '#dd806e'; ctx.lineWidth = 2; ctx.stroke();
-    ellipse(-6, -6, 9, 11, '#4d4d63', -.6); polygon([[-13, -17], [8, -21], [11, -14], [-9, -10]], '#e88068');
-    ctx.fillStyle = '#756b78'; ctx.fillRect(-6, -29, 12, 8);
-    pathLine([[0, -28], [5, -35], [13, -36], [16, -44]], '#e3b98c', 3);
-    star(16, -44, 5 + Math.sin(visualTime * 15) * 1.5, '#ffcf85', visualTime);
-    ctx.fillStyle = '#f5ae88'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('×', 1, 7); ctx.restore();
-  }
-  function drawPickup(o) {
-    const bob = Math.sin(visualTime * 3 + o.phase) * 3;
-    if (o.kind === 'star') { ellipse(o.x, o.y + bob, 21, 21, '#ffd68110'); star(o.x, o.y + bob, 12.5, '#ffd88b', Math.sin(visualTime * 2 + o.phase) * .13); star(o.x - 2, o.y + bob - 2, 5, '#fff3bf'); }
-    else {
-      const pts = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; pts.push([o.x + Math.cos(a) * 19, o.y + bob + Math.sin(a) * 19]); }
-      ellipse(o.x, o.y + bob, 26, 26, '#60ecd91b'); polygon(pts, '#1e5e6b'); ctx.strokeStyle = '#81f2db'; ctx.lineWidth = 2; ctx.stroke();
-      polygon([[o.x - 7, o.y + bob - 7], [o.x + 7, o.y + bob - 7], [o.x + 5, o.y + bob + 4], [o.x, o.y + bob + 9], [o.x - 5, o.y + bob + 4]], '#a0f6df');
-    }
-  }
-  function drawIdle() {
-    const mobile = width < 700;
-    const x = mobile ? width * .29 : width * .73, y = mobile ? 500 : 290;
-    ctx.save(); ctx.strokeStyle = '#f8d9bf29'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 8]); ctx.beginPath();
-    ctx.moveTo(x - 170, y + 40); ctx.bezierCurveTo(x - 70, y + 90, x - 110, y - 70, x + 10, y); ctx.bezierCurveTo(x + 80, y + 50, x + 95, y - 85, x + 190, y - 65); ctx.stroke(); ctx.restore();
-    drawBird(x, y + (reduced ? 0 : Math.sin(visualTime * 1.8) * 13), mobile ? 1.45 : 2.15, -.12, Math.sin(visualTime * 8) * .3);
-    for (let i = 0; i < 3; i++) star(x + 90 + i * 34, y - 50 - Math.sin(i) * 18, 6.5, '#ffdfa094', .2);
-    if (!mobile) { drawEagle({ x: width * .93, y: 137 + Math.sin(visualTime) * 9, age: visualTime * .4, phase: 0 }); drawRock({ x: width * .91, y: 445 + Math.sin(visualTime) * 4, age: visualTime * .1, phase: 2, r: 30 }); }
-  }
+  function ellipse(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
   function render(dt) {
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / 640, 0, 0);
     ctx.save();
     if (shake > .2 && !reduced) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= Math.pow(.02, dt); }
-    drawSky();
-    if (engine.status === 'ready') drawIdle();
-    else {
-      engine.pickups.forEach(drawPickup);
-      for (const o of engine.obstacles) {
-        if (o.x > width + 85 || o.x < -100) continue;
-        if (o.kind === 'wall') drawWall(o); else if (o.kind === 'eagle') drawEagle(o); else if (o.kind === 'rock') drawRock(o); else drawBomb(o);
-      }
-      const p = engine.player;
-      if (engine.status !== 'over') {
-        if (engine.dash > 0) {
-          for (let i = 5; i > 0; i--) { ctx.globalAlpha = (6 - i) * .055; drawBird(p.x - i * 20, p.y + i * 1.5, 1, -.12, p.wing); }
-          ctx.globalAlpha = 1; pathLine([[p.x - 130, p.y], [p.x - 35, p.y]], '#83ffe770', 3);
-        }
-        ctx.globalAlpha = engine.invulnerable > 0 ? .65 : 1;
-        drawBird(p.x, p.y, 1, clamp(p.vy / 750, -.4, .55), p.wing, engine.shield > 0 || engine.dash > 0); ctx.globalAlpha = 1;
-      }
-    }
+    const alpha = engine.status === 'playing' ? clamp(accumulator * 120, 0, 1) : 1;
+    const sceneTime = engine.status === 'ready' ? visualTime : (engine.previousTime ?? engine.time) + (engine.time - (engine.previousTime ?? engine.time)) * alpha;
+    if (engine.status !== 'ready') camera = ((engine.previousDistance ?? engine.distance) + (engine.distance - (engine.previousDistance ?? engine.distance)) * alpha) * 10;
+    painter.paint(engine, {time: sceneTime, camera, alpha, reduced});
     for (const p of particles) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 150 * dt;
-      ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ellipse(p.x, p.y, p.r, p.r, p.color);
+      ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ellipse(p.x, p.y, p.r, p.color);
     }
     particles = particles.filter(p => p.life > 0); ctx.globalAlpha = 1;
     for (const f of floaters) { f.life -= dt; f.y -= 25 * dt; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = f.color; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y); }
@@ -370,11 +237,11 @@ const scrollUI = installScrollUI();
     const dt = lastFrame ? Math.min((timestamp - lastFrame) / 1000, .05) : 0; lastFrame = timestamp; visualTime += dt;
     if (engine.status === 'playing') {
       accumulator += dt;
-      while (accumulator >= 1 / 120) { engine.update(1 / 120, held || flapKeys.size > 0); accumulator -= 1 / 120; }
-      camera += engine.speed * dt; updateHUD();
+      while (accumulator + 1e-9 >= 1 / 120) { engine.update(1 / 120, held || flapKeys.size > 0); accumulator = Math.max(0, accumulator - 1 / 120); if (engine.status !== 'playing') break; }
+      if (timestamp - lastHUD >= 80) { updateHUD(); lastHUD = timestamp; }
     } else { accumulator = 0; if (engine.status === 'ready' && !reduced) camera += 18 * dt; }
     if (engine.status === 'over' && !overPresented && visualTime - deadAt > .48) presentResult();
-    if (visualTime > messageUntil) $('runMessage').classList.remove('show');
+    if (messageUntil && visualTime > messageUntil) { $('runMessage').classList.remove('show'); messageUntil = 0; }
     render(dt); requestAnimationFrame(frame);
   }
   const scores=mountScores({game:'flight',host:shell,anchor:document.querySelector('.underbar'),pause:()=>pause({focus:false})});
@@ -421,7 +288,7 @@ const scrollUI = installScrollUI();
   });
   document.addEventListener('keyup', e => flapKeys.delete(e.code));
   const checkPanels = () => { if (externalPanel()) pause({focus: false}); };
-  const panelObserver = new MutationObserver(checkPanels);
+  const panelObserver = new MutationObserver(entries => { if (entries.some(e => e.target === document.body || e.attributeName === 'open')) checkPanels(); });
   panelObserver.observe(document.body, {attributes: true, subtree: true, attributeFilter: ['class', 'open']});
   document.addEventListener('toggle', checkPanels, true);
   window.addEventListener('blur', () => { held = false; flapKeys.clear(); pause(); });
