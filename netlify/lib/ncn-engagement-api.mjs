@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {safeAvatar} from '../../public/assets/ncn-member-profile.js';
 
 export const REACTIONS=['like','dislike','love','angry'];
 const HOUR=3600000,MAX_COMMENTS=500;
@@ -45,14 +46,33 @@ async function rateLimit(store,author,action,now){
   }
   fail(409,'Có cập nhật khác vừa được lưu. Vui lòng thử lại.');
 }
-function snapshot(data,user,{before=''}={}){
+// Existing comments deliberately contain only an opaque author hash. Keep a
+// small display-photo record under that same hash rather than exposing IDs or
+// performing an Identity lookup for every comment. A fresh authenticated view
+// updates all of this author's older comments, including on other threads.
+async function syncAuthorAvatar(store,user,now){
+  if(!user?.id)return;
+  const key='author-avatar-'+engagementAuthorKey(user.id),avatar=safeAvatar(user.avatar);
+  for(let attempt=0;attempt<3;attempt++){
+    const old=await store.getWithMetadata(key,{type:'json'});
+    if(!old&&!avatar||old?.data?.avatar===avatar||old?.data?.updatedAt>now)return;
+    if((await store.setJSON(key,{avatar,updatedAt:now},old?{onlyIfMatch:old.etag}:{onlyIfNew:true})).modified)return;
+  }
+}
+async function snapshot(data,user,{before='',store,now}={}){
   const actor=user?engagementAuthorKey(user.id):'',counts=Object.fromEntries(REACTIONS.map(x=>[x,0]));
   for(const item of Object.values(data.reactions))if(REACTIONS.includes(item.value))counts[item.value]++;
   const end=before?data.comments.findIndex(x=>x.id===before):data.comments.length;
   if(end<0)fail(409,'Danh sách bình luận vừa thay đổi. Vui lòng tải lại bình luận.');
   const visible=data.comments.slice(0,end).filter(x=>!x.deleted).reverse(),page=visible.slice(0,20);
+  const avatars=new Map();
+  // A missing photo store must never hide a discussion or break its actions.
+  try{await syncAuthorAvatar(store,user,now);}catch{}
+  await Promise.all([...new Set(page.map(x=>x.authorKey))].filter(key=>key&&key!==actor).map(async key=>{
+    try{const profile=await store.get('author-avatar-'+key,{type:'json'});if(profile&&typeof profile.avatar==='string')avatars.set(key,safeAvatar(profile.avatar));}catch{}
+  }));
   return {reactions:counts,mine:data.reactions[actor]?.value||null,commentCount:data.comments.filter(x=>!x.deleted).length,
-    comments:page.map(({id,authorKey,name,text,createdAt})=>({id,name,text,createdAt,canDelete:!!user&&(user.admin===true||authorKey===actor)})),
+    comments:page.map(({id,authorKey,name,text,createdAt,avatar})=>({id,name,text,createdAt,avatar:authorKey===actor?safeAvatar(user?.avatar):avatars.has(authorKey)?avatars.get(authorKey):safeAvatar(avatar),canDelete:!!user&&(user.admin===true||authorKey===actor)})),
     nextCursor:visible.length>page.length?page.at(-1).id:null};
 }
 export function createEngagementHandler(deps){return async req=>{
@@ -69,7 +89,7 @@ export function createEngagementHandler(deps){return async req=>{
     const user=await deps.verify(req);
     if(req.method==='GET'){
       if(input.before&&!commentID.test(input.before))fail(400,'Mốc bình luận không hợp lệ.');
-      return reply(snapshot((await read(store,key))?.data||initial(),user,{before:input.before}));
+      return reply(await snapshot((await read(store,key))?.data||initial(),user,{before:input.before,store,now}));
     }
     if(!user?.id)fail(401,'Đăng nhập tài khoản đã xác nhận email để bình luận và tương tác.');
     const action=input.action;if(!['react','comment','delete-comment'].includes(action))fail(400,'Tương tác không hợp lệ.');
@@ -78,7 +98,7 @@ export function createEngagementHandler(deps){return async req=>{
     if(action==='comment'){
       if(!uuid.test(input.requestId||'')||typeof input.text!=='string'||!input.text.trim()||input.text.trim().length>1000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input.text))fail(400,'Bình luận cần có từ 1 đến 1.000 ký tự.');
       input.commentId='comment-'+hash(user.id+':'+input.requestId).slice(0,40);
-      const existing=await read(store,key);if(existing?.data.comments.some(x=>x.id===input.commentId))return reply(snapshot(existing.data,user));
+      const existing=await read(store,key);if(existing?.data.comments.some(x=>x.id===input.commentId))return reply(await snapshot(existing.data,user,{store,now}));
     }
     if(action==='delete-comment'&&!commentID.test(input.commentId||''))fail(400,'Bình luận không hợp lệ.');
     await rateLimit(store,author,action,now);
@@ -92,7 +112,7 @@ export function createEngagementHandler(deps){return async req=>{
         if(data.comments.some(x=>x.id===input.commentId))return {unchanged:true};
         if(data.comments.length>=MAX_COMMENTS)fail(429,'Nội dung này đã đạt giới hạn bình luận.');
         const name=String(user.name||'').replace(/[\u0000-\u001f\u007f]/g,'').trim();
-        data.comments.push({id:input.commentId,authorKey:author,name:name&&!name.includes('@')?name.slice(0,100):'Thành viên',text:input.text.trim(),createdAt:new Date(now).toISOString()});
+        data.comments.push({id:input.commentId,authorKey:author,name:name&&!name.includes('@')?name.slice(0,100):'Thành viên',avatar:safeAvatar(user.avatar),text:input.text.trim(),createdAt:new Date(now).toISOString()});
       }else{
         const index=data.comments.findIndex(x=>x.id===input.commentId);if(index<0||data.comments[index].deleted)return {unchanged:true};
         const item=data.comments[index];if(item.authorKey!==author&&user.admin!==true)fail(403,'Bạn chỉ có thể xoá bình luận của mình.');
@@ -101,7 +121,7 @@ export function createEngagementHandler(deps){return async req=>{
     });
     // Never acknowledge a mutation against a Story hidden while the write ran.
     if(kind==='story'&&!await deps.resolveTarget(kind,id,deps.now?.()??Date.now())){await store.delete(key);fail(410,'Story đã xoá hoặc hết hạn.');}
-    return reply(snapshot((await read(store,key))?.data||initial(),user));
+    return reply(await snapshot((await read(store,key))?.data||initial(),user,{store,now}));
   }catch(error){return reply({error:error.status?error.message:'Chưa kết nối được bình luận. Vui lòng thử lại.'},error.status||503);}
 };}
 

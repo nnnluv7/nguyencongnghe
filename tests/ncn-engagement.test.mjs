@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {createEngagementHandler,cleanupEngagement,engagementKey} from '../netlify/lib/ncn-engagement-api.mjs';
+import {createEngagementHandler,cleanupEngagement,engagementKey,engagementAuthorKey} from '../netlify/lib/ncn-engagement-api.mjs';
 import {createEngagementResolver} from '../netlify/lib/ncn-engagement-targets.mjs';
 import {createLibraryPageHandler} from '../netlify/lib/ncn-library-page.mjs';
 import {publicCatalog} from '../netlify/lib/ncn-library-api.mjs';
@@ -13,10 +13,10 @@ import {memoryStories} from './fixtures/ncn-stories.mjs';
 
 const origin='https://community.test',article='legacy-'+('a'.repeat(16)),story='story-'+('b'.repeat(40));
 const member={id:'member',name:'Thành viên thử',email:'private@example.test',admin:false},other={...member,id:'other'},admin={...member,id:'admin',admin:true};
-function fixture(){
-  const store=memoryStories();let now=Date.parse('2026-11-26T04:00:00Z'),valid=true;
-  const handler=createEngagementHandler({production:()=>true,store:()=>store,verify:async req=>({member,other,admin})[req.headers.get('x-user')]||null,resolveTarget:async kind=>valid?(kind==='story'?{expiresAt:new Date(now+10000).toISOString()}:{}):null,now:()=>now});
-  return {store,handler,advance:ms=>now+=ms,remove:()=>valid=false};
+function fixture(accounts={member,other,admin}){
+  const store=memoryStories(),users=structuredClone(accounts);let now=Date.parse('2026-11-26T04:00:00Z'),valid=true;
+  const handler=createEngagementHandler({production:()=>true,store:()=>store,verify:async req=>users[req.headers.get('x-user')]||null,resolveTarget:async kind=>valid?(kind==='story'?{expiresAt:new Date(now+10000).toISOString()}:{}):null,now:()=>now});
+  return {store,handler,users,advance:ms=>now+=ms,remove:()=>valid=false};
 }
 const comment=(text='Bình luận thử',extra={})=>({action:'comment',text,requestId:randomUUID(),...extra});
 async function call(f,input=null,{user='member',kind='article',id=article,before='',originHeader=origin}={}){
@@ -59,6 +59,46 @@ test('public JSON never exposes emails, account IDs, storage keys or moderation 
   for(const value of ['private@example.test','"authorKey"','"owner"','"member"','thread-','rate-'])assert.equal(json.includes(value),false);
   assert.equal(result.body.comments[0].text,'<img src=x onerror=alert(1)>');assert.equal(result.body.comments[0].canDelete,false);
   const client=await readFile('public/assets/ncn-community/engagement.js','utf8');assert.match(client,/body\.append\(meta,node\('p',item\.text\)\)/);
+});
+test('article and Story portraits come only from the verified author, including when viewed by Admin',async()=>{
+  const avatar='https://images.example.test/member.webp',f=fixture({member:{...member,avatar},other,admin:{...admin,avatar:'https://images.example.test/admin.webp'}});
+  for(const kind of ['article','story']){
+    const options={kind,id:kind==='story'?story:article};
+    const saved=await call(f,comment('Có ảnh đại diện',{avatar:'https://forged.example.test/avatar.jpg',name:'Giả mạo'}),options);
+    assert.equal(saved.status,200);assert.equal(saved.body.comments[0].avatar,avatar);assert.equal(saved.body.comments[0].name,member.name);
+    const moderated=await call(f,null,{...options,user:'admin'});assert.equal(moderated.body.comments[0].avatar,avatar);assert.equal(moderated.body.comments[0].canDelete,true);
+    const publicView=await call(f,null,{...options,user:''});assert.equal(publicView.body.comments[0].avatar,avatar);assert.equal(publicView.body.comments[0].canDelete,false);
+  }
+});
+test('a fresh authenticated read fills legacy portraits across threads, and profile changes or removal reach public readers',async()=>{
+  const avatar='https://images.example.test/old.webp',f=fixture({member:{...member,avatar},other,admin}),second='legacy-'+('c'.repeat(16));
+  const legacy={id:'comment-'+('d'.repeat(40)),authorKey:engagementAuthorKey(member.id),name:member.name,text:'Bình luận cũ',createdAt:'2026-11-26T03:00:00Z'};
+  for(const id of [article,second])await f.store.setJSON(engagementKey('article',id),{schema:1,kind:'article',id,expiresAt:null,reactions:{},comments:[legacy]});
+  assert.equal((await call(f,null,{user:''})).body.comments[0].avatar,'');
+  assert.equal((await call(f)).body.comments[0].avatar,avatar);
+  assert.deepEqual(f.store.entries.get(engagementKey('article',article)).data.comments[0],legacy,'no migration rewrites the original comment');
+  assert.equal((await call(f,null,{id:second,user:''})).body.comments[0].avatar,avatar);
+  f.advance(1);f.users.member.avatar='https://images.example.test/new.webp';await call(f);
+  assert.equal((await call(f,null,{id:second,user:''})).body.comments[0].avatar,f.users.member.avatar);
+  f.advance(1);delete f.users.member.avatar;await call(f);
+  assert.equal((await call(f,null,{id:second,user:''})).body.comments[0].avatar,'');
+  const json=JSON.stringify((await call(f,null,{user:''})).body);for(const value of ['authorKey','author-avatar-','private@example.test'])assert.equal(json.includes(value),false);
+});
+test('unsafe portrait URLs are omitted and a photo-cache outage cannot break comments or reactions',async()=>{
+  for(const avatar of ['javascript:alert(1)','data:image/svg+xml,<svg/>','http://images.example.test/a.jpg','https://name:password@images.example.test/a.jpg']){
+    const f=fixture({member:{...member,avatar},other,admin});await call(f,comment());assert.equal((await call(f,null,{user:''})).body.comments[0].avatar,'');
+  }
+  const avatar='https://images.example.test/photo.webp',f=fixture({member:{...member,avatar},other,admin}),get=f.store.get.bind(f.store),metadata=f.store.getWithMetadata.bind(f.store);
+  f.store.get=(key,...args)=>{if(key.startsWith('author-avatar-'))throw Error('Photo cache unavailable');return get(key,...args);};
+  f.store.getWithMetadata=(key,...args)=>{if(key.startsWith('author-avatar-'))throw Error('Photo cache unavailable');return metadata(key,...args);};
+  assert.equal((await call(f,comment())).status,200);assert.equal((await call(f,null,{user:''})).body.comments[0].avatar,avatar);
+  assert.equal((await call(f,{action:'react',value:'love'})).body.reactions.love,1);
+});
+test('an older delayed photo update cannot overwrite the profile already observed by a newer request',async()=>{
+  const f=fixture({member:{...member,avatar:'https://images.example.test/old.webp'},other,admin});await call(f,comment());
+  const key='author-avatar-'+engagementAuthorKey(member.id),latest='https://images.example.test/latest.webp';
+  await f.store.setJSON(key,{avatar:latest,updatedAt:Date.parse('2026-11-26T04:00:01Z')});await call(f);
+  assert.equal((await call(f,null,{user:''})).body.comments[0].avatar,latest);
 });
 test('cross-origin, invalid targets, invalid values and streamed oversized bodies fail before writes',async()=>{
   const f=fixture();assert.equal((await call(f,comment(),{originHeader:'https://evil.test'})).status,403);

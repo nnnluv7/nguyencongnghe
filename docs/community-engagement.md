@@ -4,6 +4,10 @@ Trang bài viết và khung xem Story dùng cùng giao diện Liquid Glass và t
 
 Khách chưa đăng nhập đọc được bình luận và số tương tác. Khi muốn gửi, website mở hộp đăng nhập chung. Tên hiển thị được công khai; email, mã tài khoản và khoá lưu trữ không được đưa vào phản hồi công khai. Bình luận là văn bản thuần, tối đa 1.000 ký tự. Thành viên xoá bình luận của mình; Admin xoá được mọi bình luận, qua bước xác nhận trong giao diện.
 
+Ảnh bình luận lấy từ hồ sơ tài khoản đã được server xác thực, dùng chung cho bài viết và Story. Ảnh bo tròn, giữ tỷ lệ bằng `object-fit: cover`, tải khi gần vùng nhìn thấy; ảnh thiếu hoặc tải lỗi trở về chữ cái tên. URL ảnh chỉ nhận HTTPS không kèm thông tin đăng nhập; dữ liệu tên/ảnh gửi kèm nội dung bình luận không được dùng để giả mạo tác giả.
+
+Bình luận cũ vẫn giữ nguyên nội dung và khoá tác giả đã băm. Khi chủ tài khoản mở thảo luận trong phiên đăng nhập, server đồng bộ URL avatar vào bản ghi `author-avatar-<hash>` cùng store thảo luận; các bài/Story cũ khác của người đó cũng lấy ảnh này khi tải lại. Ảnh thay đổi hoặc được gỡ trong hồ sơ sẽ cập nhật ở lần đọc đã xác thực kế tiếp. Chỉ đọc tối đa một trang 20 bình luận và khử trùng tác giả trước khi tra ảnh, không gọi Identity riêng cho từng người. Nếu kho ảnh tạm lỗi, bình luận và tương tác vẫn hoạt động với ảnh đã lưu hoặc chữ cái tên. Bản ghi đồng bộ không lưu email hay mã tài khoản gốc và không xuất khoá tác giả ra JSON công khai.
+
 ## Lưu trữ và quyền truy cập
 
 - Hàm `ncn-engagement` lưu từng cuộc thảo luận trong store `ncn-community-engagement-v1`, đọc nhất quán mạnh và ghi có điều kiện theo ETag. Không lưu lượt tương tác trong localStorage.
