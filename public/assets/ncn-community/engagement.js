@@ -1,4 +1,5 @@
 import {reactionOptions,shareURL} from './model.js';
+import {paintAvatar} from '../ncn-member-profile.js?v=20261103-account-1';
 
 const API='/.netlify/functions/ncn-engagement';
 const platforms=[['facebook','Facebook'],['tiktok','TikTok'],['threads','Threads'],['instagram','Instagram']];
@@ -32,7 +33,8 @@ export function mountEngagement({host,target,doc=document,win=window,fetcher=fet
     if(!state.comments.length){container.append(node('p','Chưa có bình luận. Hãy là người đầu tiên chia sẻ.','ncn-community-empty'));return;}
     for(const item of state.comments){
       const article=node('article',undefined,'ncn-community-comment');article.dataset.commentId=item.id;
-      const avatar=node('span',String(item.name||'T').trim().slice(0,1).toUpperCase(),'ncn-community-avatar');avatar.setAttribute('aria-hidden','true');
+      const avatar=node('span',undefined,'ncn-community-avatar');avatar.setAttribute('aria-hidden','true');paintAvatar(avatar,{name:item.name||'Thành viên',avatar:item.avatar});
+      const photo=avatar.querySelector('img');if(photo){photo.loading='lazy';photo.decoding='async';photo.width=photo.height=30;}
       const body=node('div',undefined,'ncn-community-comment-body'),meta=node('div',undefined,'ncn-community-comment-meta'),stamp=node('time',time(item.createdAt));stamp.dateTime=item.createdAt;
       meta.append(node('strong',item.name||'Thành viên'),stamp);body.append(meta,node('p',item.text));
       if(item.canDelete){

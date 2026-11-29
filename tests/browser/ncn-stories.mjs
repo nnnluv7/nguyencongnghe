@@ -27,10 +27,10 @@ const store={async get(key){return structuredClone(entries.get(key)?.data??null)
 }};
 const users=new Map([
   ['admin@example.test',{id:'admin',email:'admin@example.test',name:'Admin thử nghiệm',admin:true,vip:true}],
-  ['member@example.test',{id:'member',email:'member@example.test',name:'Thành viên NCN thử',admin:false,vip:false}],
+  ['member@example.test',{id:'member',email:'member@example.test',name:'Thành viên NCN thử',avatar:origin+'/member-portrait.png',admin:false,vip:false}],
   ['other@example.test',{id:'other',email:'other@example.test',name:'Một thành viên khác',admin:false,vip:false}]
 ]),tokens=new Map();
-const raw=user=>({id:user.id,email:user.email,confirmed_at:'2026-10-01T00:00:00Z',app_metadata:{roles:user.admin?['admin']:user.vip?['vip']:[]},user_metadata:{full_name:user.name,roles:['admin']}});
+const raw=user=>({id:user.id,email:user.email,confirmed_at:'2026-10-01T00:00:00Z',app_metadata:{roles:user.admin?['admin']:user.vip?['vip']:[]},user_metadata:{full_name:user.name,avatar_url:user.avatar,roles:['admin']}});
 const tokenUser=req=>tokens.get(decodeURIComponent((req.headers.get('cookie')||'').match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1]||''))||null;
 const deps={seed,originalBodies,production:()=>true,store:()=>store,verify:async req=>tokenUser(req),app:view=>read('netlify/lib/ncn-library/admin-'+(view==='library'?'library':'hub')+'.html')};
 const handler=createLibraryHandler(deps),pageHandler=createLibraryPageHandler({...deps,newsItem:async id=>news.find(x=>x.id===id),homeShell:()=>read('public/index.html'),indexShell:()=>read('public/tin-tuc-cong-nghe/index.html'),articleShell:()=>read('netlify/lib/ncn-library/article-shell.html'),original:path=>read('public/'+path)});
@@ -40,6 +40,7 @@ const resolver=createEngagementResolver({seed,newsSeed:news,library:()=>store,ne
 const engagement=createEngagementHandler({production:()=>true,store:()=>communityStore,verify:async req=>tokenUser(req),resolveTarget:resolver,now:()=>storyNow??Date.now()});
 const stories=createStoriesHandler({production:()=>true,store:()=>storyStore,verify:async req=>tokenUser(req),now:()=>storyNow??Date.now(),removeCommunity:id=>communityStore.delete(engagementKey('story',id))});
 const picture=await sharp({create:{width:900,height:1200,channels:3,background:'#689ba8'}}).jpeg().toBuffer();
+const portrait=await sharp({create:{width:300,height:120,channels:3,background:'#2879b4'}}).png().toBuffer();
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ttf':'font/ttf'};
 const browser=await chromium.launch(),results=[];let page;
 async function context(){
@@ -71,6 +72,7 @@ async function context(){
     if(url.pathname==='/.netlify/functions/ncn-stories')return respond(await stories(req));
     if(url.pathname==='/.netlify/functions/ncn-engagement')return respond(await engagement(req));
     if(url.pathname==='/.netlify/functions/ncn-visitors')return reply({total:1,online:1});
+    if(url.pathname==='/member-portrait.png')return route.fulfill({contentType:'image/png',body:portrait});
     if(url.pathname.startsWith('/.netlify/functions/'))throw Error('Unexpected function '+url.pathname);
     let query=null;
     if(['/','/index.html'].includes(url.pathname))query='view=home';
@@ -178,6 +180,7 @@ try{
     await page.locator('[data-story-id]').click();const panel=page.locator('#ncn-story-viewer [data-story-community]');await panel.locator('[data-refresh]:enabled').waitFor();
     await panel.locator('textarea').fill('Cảm nhận <img src=x onerror="window.commentXSS=1">');await panel.locator('[type=submit]').click();await panel.locator('[data-community-status]').filter({hasText:'Đã đăng bình luận.'}).waitFor();
     assert.equal(await panel.locator('[data-comment-count]').textContent(),'1');assert.equal(await page.evaluate(()=>window.commentXSS),undefined);
+    await panel.locator('.ncn-community-avatar img').waitFor();assert.equal(await panel.locator('.ncn-community-avatar img').getAttribute('src'),users.get('member@example.test').avatar);
     await panel.locator('[data-reaction=like]').click();await panel.locator('[data-reaction=like][aria-pressed=true]').waitFor();
     await panel.locator('[data-reaction=love]').click();await panel.locator('[data-reaction=love][aria-pressed=true]').waitFor();
     assert.equal(await panel.locator('[data-reaction-count=like]').textContent(),'0');assert.equal(await panel.locator('[data-reaction-count=love]').textContent(),'1');
@@ -188,7 +191,8 @@ try{
     const id=storyStore.entries.get('index').data.items[0].id;page=await open(guest,'/tin-tuc-cong-nghe/?story='+id);
     await page.locator('#ncn-story-viewer').waitFor({state:'visible'});const panel=page.locator('[data-story-community]');await panel.locator('[data-refresh]:enabled').waitFor();
     assert.equal(await panel.locator('[data-comment-count]').textContent(),'1');assert.equal(await panel.locator('[data-reaction-count=love]').textContent(),'1');
-    assert.equal(await panel.locator('[data-reaction=love]').getAttribute('aria-pressed'),'false');assert.equal(await panel.locator('[data-delete-comment]').count(),0);await page.keyboard.press('Escape');
+    assert.equal(await panel.locator('[data-reaction=love]').getAttribute('aria-pressed'),'false');assert.equal(await panel.locator('[data-delete-comment]').count(),0);
+    assert.equal(await panel.locator('.ncn-community-avatar img').getAttribute('src'),users.get('member@example.test').avatar);await page.keyboard.press('Escape');
   });
   other=await context();page=await library(other);await login(page,'other@example.test');
   await check('another member cannot delete the first photo and can post their own',async()=>{
@@ -241,10 +245,13 @@ try{
     assert.equal(await panel.evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
     assert.equal(await page.locator('.ncn-news-original').getAttribute('href'),news[0].link);assert.equal(await page.locator('.ncn-news-source>span').textContent(),'TÓM TẮT TỪ GENK');
     await panel.locator('textarea').fill('Bình luận về công nghệ');await panel.locator('[type=submit]').click();await panel.locator('[data-community-status]').filter({hasText:'Đã đăng bình luận.'}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#ncn-article-community .ncn-community-avatar img')?.naturalWidth===300);
     await panel.locator('[data-reaction=angry]').click();await panel.locator('[data-reaction=angry][aria-pressed=true]').waitFor();
-    for(const width of [320,390,820,1280]){await page.setViewportSize({width,height:844});await fits(page);assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);}
+    for(const width of [320,390,820,1280]){await page.setViewportSize({width,height:844});await fits(page);assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);const face=await panel.locator('.ncn-community-avatar').evaluate(el=>{const img=el.querySelector('img'),r=el.getBoundingClientRect();return {width:r.width,height:r.height,clip:getComputedStyle(el).overflow,radius:getComputedStyle(el).borderRadius,fit:getComputedStyle(img).objectFit};});assert.ok(Math.abs(face.width-face.height)<1,JSON.stringify(face));assert.equal(face.radius,'50%');assert.equal(face.clip,'hidden');assert.equal(face.fit,'cover');}
     await page.screenshot({path:out+'/community-genk-desktop.jpg',fullPage:true,type:'jpeg',quality:85});
     await page.reload();await panel.scrollIntoViewIfNeeded();await panel.locator('[data-refresh]:enabled').waitFor();assert.equal(await panel.locator('[data-comment-count]').textContent(),'1');assert.equal(await panel.locator('[data-reaction=angry]').getAttribute('aria-pressed'),'true');
+    users.get('member@example.test').avatar=origin+'/missing-portrait.png';await panel.locator('[data-refresh]').click();await panel.locator('[data-refresh]:enabled').waitFor();await page.waitForFunction(()=>!document.querySelector('#ncn-article-community .ncn-community-avatar img'));assert.equal(await panel.locator('.ncn-community-avatar').innerText(),'TT');
+    users.get('member@example.test').avatar=origin+'/member-portrait.png';await panel.locator('[data-refresh]').click();await page.waitForFunction(()=>document.querySelector('#ncn-article-community .ncn-community-avatar img')?.naturalWidth===300);
   });
   page=await library(other);
   await check('owner confirmation permanently removes the selected photo and its thumbnail',async()=>{

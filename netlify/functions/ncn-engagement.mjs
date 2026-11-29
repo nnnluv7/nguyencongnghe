@@ -10,5 +10,5 @@ const resolveTarget=createEngagementResolver({seed:publicSeed,newsSeed,library:(
 export default (req,context)=>createEngagementHandler({
   production:()=>context?.deploy?.context==='production',
   store:()=>store('ncn-community-engagement-v1'),resolveTarget,
-  verify:request=>verifyIdentity(request,getIdentityConfig())
+  verify:request=>verifyIdentity(request,getIdentityConfig(),fetch,{includeAvatar:true})
 })(req);
