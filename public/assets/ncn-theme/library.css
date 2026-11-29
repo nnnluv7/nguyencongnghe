@@ -47,7 +47,10 @@ body.ncn-modern .ncn-community .ncn-community-empty{color:var(--ncn-muted);font-
 body.ncn-modern .ncn-news-source{padding:18px;border:1px solid var(--ncn-border);border-radius:20px;background:var(--ncn-glass-soft)}
 .ncn-news-source>span{color:var(--ncn-accent);font:700 var(--ncn-font-meta,.6875rem)/1.5 var(--body-font);letter-spacing:.08em}
 body.ncn-modern #postBody .ncn-news-source p{font-size:var(--ncn-font-body,.875rem);margin:12px 0 18px}
-body.ncn-modern #postBody .ncn-news-source a.ncn-news-original{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ncn-rim);border-radius:14px;background:var(--ncn-glass-card);color:var(--ncn-accent);font-weight:650;text-decoration:none}
+body.ncn-modern #postBody .ncn-news-source a.ncn-news-original{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;min-height:44px;padding:10px 16px;border:1px solid var(--ncn-control-rim,var(--ncn-rim));border-radius:14px;box-shadow:var(--ncn-control-shadow);background:var(--ncn-glass-soft);color:var(--ncn-accent);font:650 var(--ncn-font-control,.8125rem)/1.5 var(--body-font);text-align:center;text-decoration:none;white-space:normal;transition:background .18s,color .18s}
+@media(hover:hover) and (pointer:fine){body.ncn-modern #postBody .ncn-news-source a.ncn-news-original:hover{background:var(--ncn-glass-strong);color:var(--ncn-selected-ink)}}
+body.ncn-modern #postBody .ncn-news-source a.ncn-news-original:focus-visible{outline:3px solid var(--ncn-accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){body.ncn-modern #postBody .ncn-news-source a.ncn-news-original{transition:none}}
 .ncn-news-source small{display:block;margin-top:12px;color:var(--ncn-muted);font-size:var(--ncn-font-small,.75rem);line-height:1.6}
 @container(min-width:600px){body.ncn-modern .ncn-community .ncn-community-reactions{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){body.ncn-modern .ncn-community :is(button,a[data-open-app]){min-height:44px}body.ncn-modern .ncn-community button[data-reaction]{min-height:52px}body.ncn-modern .ncn-community textarea{font-size:1rem}}
