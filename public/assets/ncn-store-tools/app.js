@@ -8,7 +8,7 @@ import {printDocument} from '../ncn-direct/print.js';
 import {withDeliveryTemplate} from './delivery.js';
 import {withReturnsTemplate} from './returns.js';
 export function createStoreApp({app,data,doc=document,win=window,fetcher=fetch}) {
- const $=id=>doc.getElementById(id),section=app.dataset.section||'sales',models=data.models.filter(m=>m.section===section),groups=data.groups.filter(g=>models.some(m=>m.group===g.id));
+ const $=id=>doc.getElementById(id),section=app.dataset.section||'sales',models=data.models.filter(m=>m.section===section).sort((a,b)=>Number(b.id==='sales-bclm')-Number(a.id==='sales-bclm')),groups=data.groups.filter(g=>models.some(m=>m.group===g.id));
  let model=null,layout=null,rows=[],selected=0,group='all',paper='A4',counter=0,previewIndex=0,printing=false,timer=null;
  const drafts=new Map(),assetCache=new Map(),listeners=[];
  const listen=(node,event,fn,options)=>{node?.addEventListener(event,fn,options);listeners.push(()=>node?.removeEventListener(event,fn,options));};

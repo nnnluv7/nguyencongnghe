@@ -179,7 +179,8 @@ try{
   await delivery.goto(base+'/ban-hang/',{waitUntil:'domcontentloaded'});
   const first=delivery.locator('#nt-cards .st-card').first();
   await first.waitFor();
-  assert.equal(await first.locator('strong').innerText(),'ĐỔI TRẢ · BẢO HÀNH');
+  assert.equal(await first.locator('strong').innerText(),'BỎ CŨ LẤY MỚI');
+  assert.equal(await delivery.locator('#nt-cards .st-card').nth(1).locator('strong').innerText(),'ĐỔI TRẢ · BẢO HÀNH');
   const deliveryCard=delivery.locator('[data-card-model="sales-bh-giao-hang"] .st-card-preview');
   const thumbnail=deliveryCard.locator('img');
   await thumbnail.scrollIntoViewIfNeeded();
