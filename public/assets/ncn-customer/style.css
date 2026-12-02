@@ -1,0 +1,42 @@
+.ncn-customer-page #ncn-page-actions{display:none!important}
+#ncn-customer-app,#ncn-manuals-app{max-width:1120px;margin:0 auto;padding:4px 0 26px;color:var(--ncn-ink);font-size:16px;line-height:1.5}
+:is(#ncn-customer-app,#ncn-manuals-app) [hidden]{display:none!important}
+:is(#ncn-customer-app,#ncn-manuals-app) :is(h1,h2,h3){color:var(--ncn-ink);line-height:1.2;margin:0;letter-spacing:-.025em}
+:is(#ncn-customer-app,#ncn-manuals-app) h1{font-size:clamp(29px,4vw,43px);letter-spacing:-.045em}
+:is(#ncn-customer-app,#ncn-manuals-app) p{color:var(--ncn-muted);margin:9px 0;line-height:1.55}
+.cs-breadcrumb{display:flex;flex-wrap:wrap;gap:9px;color:var(--ncn-muted);font-size:14px;margin-bottom:19px}
+.cs-breadcrumb a{color:inherit;text-decoration:none}.cs-breadcrumb a:hover{color:var(--ncn-accent)}
+.cs-heading,.cs-toolbar,.cs-album-bar,.cs-album-title,.cs-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cs-heading{margin-bottom:22px;flex-wrap:nowrap;gap:25px}.cs-heading>div{min-width:0}.cs-heading>img{width:150px;height:150px;object-fit:contain;flex:none}
+.cs-kicker{font-size:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--ncn-accent)!important;margin-bottom:8px!important}
+.cs-heading p{max-width:650px}.cs-toolbar{margin-bottom:16px}.cs-search{flex:1;max-width:600px;font-size:14px;font-weight:600}
+#cs-search{display:block;width:100%;min-height:46px;box-sizing:border-box;border:1px solid var(--ncn-border);border-radius:999px;padding:10px 17px;margin-top:6px;color:var(--ncn-ink);background:var(--ncn-glass-soft);font:inherit;font-size:16px;box-shadow:inset 0 1px 0 var(--ncn-highlight),0 1px 2px rgba(24,44,64,.08)}
+.cs-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 16px;box-sizing:border-box;border:1px solid var(--ncn-rim);border-radius:999px;background:var(--ncn-glass-soft);box-shadow:inset 0 1px 0 var(--ncn-highlight),0 1px 2px rgba(24,44,64,.08);color:var(--ncn-ink);text-decoration:none;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.cs-primary{background:linear-gradient(140deg,#478ed5,#2653a1);color:white;border-color:#4382c5;box-shadow:inset 0 1px 0 #ffffff65,0 5px 14px #24578924}
+.cs-danger{color:#ae2441;border-color:#c3375266}html[data-ncn-theme=dark] .cs-danger{color:#ffb0c0}
+.cs-button:disabled{opacity:.48;cursor:default}.cs-button:hover:not(:disabled){filter:brightness(1.05)}
+:is(#ncn-customer-app,#ncn-manuals-app) :is(a,button,input,textarea):focus-visible{outline:3px solid var(--ncn-accent);outline-offset:3px}
+.cs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.cs-service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cs-card{min-width:0;overflow:hidden;border:1px solid var(--ncn-rim);border-radius:24px;background:var(--ncn-glass-card);box-shadow:var(--ncn-shadow);transition:transform .18s ease}
+.cs-album-link{display:flex;height:100%;box-sizing:border-box;flex-direction:column;gap:8px;padding:15px;text-decoration:none;color:var(--ncn-ink)}
+.cs-card-art{aspect-ratio:4/3;border-radius:15px;overflow:hidden;background:var(--ncn-glass-soft);display:grid;place-items:center}
+.cs-card-art img{display:block;width:100%;height:100%;object-fit:cover}.cs-card-art.cs-illustration img{width:88%;height:88%;object-fit:contain}
+#ncn-manuals-app .cs-card h2,#ncn-customer-app .cs-card h2{font-size:18px;overflow-wrap:anywhere}
+.cs-card p{font-size:14px;margin:0!important}.cs-meta{font-size:14px;color:var(--ncn-muted)}.cs-card-open{font-size:14px;color:var(--ncn-accent);font-weight:650;margin-top:auto;padding-top:8px}
+.cs-card:hover{transform:translateY(-2px)}
+.cs-empty{grid-column:1/-1;padding:35px 18px;min-height:270px;border:1px solid var(--ncn-rim);border-radius:24px;background:var(--ncn-glass-card);box-shadow:var(--ncn-shadow);text-align:center}
+.cs-empty img{width:110px;height:110px;object-fit:contain;margin-bottom:15px}.cs-empty h2{font-size:22px}.cs-empty p{max-width:580px;margin:10px auto!important}
+.cs-loading{grid-column:1/-1;padding:24px}.cs-status{padding:11px 15px;border:1px solid var(--ncn-rim);border-radius:14px;background:var(--ncn-glass-soft);font-size:14px;overflow-wrap:anywhere}.cs-error{color:#a52d42!important}html[data-ncn-theme=dark] .cs-error{color:#ffb0c0!important}
+.cs-album-bar{margin-bottom:18px}.cs-album-title{margin:0 0 16px;align-items:flex-start}.cs-album-title h1{overflow-wrap:anywhere}.cs-actions{justify-content:flex-start;gap:8px}.cs-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.cs-note{font-size:14px;margin-bottom:18px!important}
+.cs-photo-preview{display:block;width:100%;aspect-ratio:1;border:0;border-radius:0;background:var(--ncn-glass-soft);padding:10px;cursor:zoom-in}.cs-photo-preview img{display:block;width:100%;height:100%;object-fit:contain}
+.cs-photo-detail{padding:13px}.cs-photo-detail h3{font-size:14px!important;overflow-wrap:anywhere;font-weight:600;line-height:1.4!important}.cs-photo-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.cs-photo-actions .cs-button{padding:7px 11px;min-height:36px}
+.cs-dialog{width:min(530px,calc(100vw - 36px));max-height:calc(100dvh - 40px);box-sizing:border-box;border:1px solid var(--ncn-rim);border-radius:26px;background:var(--ncn-glass-strong);color:var(--ncn-ink);padding:25px;box-shadow:var(--ncn-shadow-high);overflow:auto}
+.cs-dialog::backdrop{background:#1222369c;backdrop-filter:blur(8px)}.cs-dialog h2{font-size:24px!important;margin-bottom:14px!important}.cs-dialog form,.cs-dialog fieldset{margin:0;padding:0;border:0;min-width:0}.cs-dialog label{display:block;font-size:14px;font-weight:650;margin:13px 0}.cs-dialog :is(input,textarea){display:block;box-sizing:border-box;width:100%;border:1px solid var(--ncn-border);border-radius:12px;background:var(--ncn-surface);color:var(--ncn-ink);padding:11px;margin-top:6px;font:inherit;font-size:16px}.cs-dialog textarea{resize:vertical}.cs-dialog .cs-actions{margin-top:20px;justify-content:flex-end}
+.cs-viewer{width:min(1240px,calc(100vw - 26px));height:min(94dvh,1100px);max-width:calc(100vw - 26px);max-height:94dvh;padding:17px;overflow:hidden;flex-direction:column;gap:12px}.cs-viewer[open]{display:flex}.cs-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.cs-viewer-head h2{font-size:17px!important;margin:0!important;overflow-wrap:anywhere;max-width:calc(100% - 80px)}.cs-viewer-head button{flex:none}.cs-viewer-stage{flex:1;min-height:0;min-width:0;overflow:auto;display:grid;place-items:center;border-radius:15px;background:#12223612}.cs-viewer-stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;touch-action:pan-y pinch-zoom}.cs-viewer.cs-zoomed .cs-viewer-stage{display:block}.cs-viewer.cs-zoomed img{max-width:none;max-height:none;touch-action:pan-x pan-y pinch-zoom}.cs-viewer-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.cs-viewer-footer .cs-actions{gap:7px}
+body.ncn-customer-page:has(.cs-viewer[open]){overflow:hidden}
+@media(min-width:1200px){.cs-grid:not(.cs-service-grid){grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:900px){.cs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cs-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.cs-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.cs-service-grid{grid-template-columns:1fr}.cs-heading{gap:10px}.cs-heading>img{width:92px;height:92px}.cs-album-link{padding:12px}.cs-card{border-radius:19px}.cs-search{max-width:none;flex-basis:100%}.cs-album-title{display:block}.cs-album-title .cs-actions{margin-top:14px}.cs-viewer{padding:10px;gap:9px}.cs-viewer-footer{justify-content:center}.cs-viewer-footer .cs-actions{justify-content:center;flex-wrap:nowrap;gap:6px}.cs-viewer-footer .cs-button{padding:8px 11px}.cs-viewer-footer #cs-viewer-count{width:100%;text-align:center;font-size:14px}}
+@media(max-width:380px){.cs-heading>img{width:72px;height:72px}.cs-photo-actions{flex-direction:column}.cs-card h2{font-size:16px!important}.cs-album-link{padding:10px}}
+@media(prefers-reduced-motion:reduce){.cs-card{transition:none}.cs-card:hover{transform:none}}

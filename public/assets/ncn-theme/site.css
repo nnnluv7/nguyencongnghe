@@ -1641,3 +1641,7 @@ body.ncn-modern .st-card-sizes button:focus-visible{outline: 3px solid #2563b8; 
  @media(max-width:900px){body.ncn-modern{--ncn-font-input:1rem}}
  @media(max-width:620px){body.ncn-modern{--ncn-font-title:1.3125rem}}
 }
+
+/* Customer-service illustration shares the portal card dimensions. */
+body.ncn-modern #ncn-home .ncn-tool-art-customer::before,body.ncn-modern #ncn-home .ncn-tool-art-customer::after{display:none}
+#ncn-home .ncn-tool-art-customer img{display:block;width:100%;height:100%;object-fit:contain}

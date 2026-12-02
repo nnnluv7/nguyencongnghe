@@ -49,7 +49,7 @@ const fits=async p=>{const size=await p.evaluate(()=>({w:innerWidth,actual:docum
 // markup as well as the visible tools so the display order never shifts a pair.
 const expectedHomeArt={
  audio:'0% 0%',cash:'25% 0%','cash-fund':'0% 0%',insurance:'50% 0%','lucky-wheel':'75% 0%',sticker:'100% 0%',
- 'popup-a7':'0% 25%',sales:'50% 25%',fifo:'75% 25%',inventory:'100% 25%',
+ 'popup-a7':'0% 25%',sales:'50% 25%','customer-service':'',fifo:'75% 25%',inventory:'100% 25%',
  qr:'0% 50%',decor:'25% 50%','ncn-arcade':'50% 50%','flappy-bird':'75% 50%',event:'100% 50%',
  gvgs:'0% 75%','ran-luot':'25% 75%','ca-lon-nuot-ca-be':'50% 75%',pikachu:'75% 75%','xep-hinh':'100% 75%',
  'ban-bong':'0% 100%','dao-vang':'25% 100%','ghep-khoi':'50% 100%'
@@ -83,6 +83,10 @@ try{
    assert.ok(await cards.count()>0);
    assert.equal(await cards.locator('.ncn-tool-art').count(),await cards.count());
    assert.deepEqual(await homeArt(page),expectedHomeArt);
+   const customerArt=cards.locator('[href="/phuc-vu/"] .ncn-tool-art-customer');
+   assert.equal(await customerArt.locator('img').getAttribute('src'),'/assets/ncn-customer/customer-service.webp');
+   assert.equal(await customerArt.evaluate(el=>getComputedStyle(el,'::before').display),'none');
+   assert.equal(await customerArt.evaluate(el=>getComputedStyle(el,'::after').display),'none');
    assert.equal(await cards.locator('a[href="/popup-a7/"]').count(),1);
    assert.equal(await cards.locator('a[href="/popup-a4-a5-a6/"]').count(),0);
   }

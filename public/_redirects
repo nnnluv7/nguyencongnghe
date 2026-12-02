@@ -468,3 +468,11 @@
 /donate  /.netlify/functions/ncn-site-page?page=donate%2Findex.html  200!
 /donate/index.html  /.netlify/functions/ncn-site-page?page=donate%2Findex.html  200!
 # END NCN PUBLIC SHELL
+
+# Customer service and public user-manual albums.
+/phuc-vu/  /.netlify/functions/ncn-site-page?page=phuc-vu%2Findex.html  200!
+/phuc-vu  /.netlify/functions/ncn-site-page?page=phuc-vu%2Findex.html  200!
+/phuc-vu/index.html  /.netlify/functions/ncn-site-page?page=phuc-vu%2Findex.html  200!
+/phuc-vu/hdsd/  /.netlify/functions/ncn-site-page?page=phuc-vu%2Fhdsd%2Findex.html  200!
+/phuc-vu/hdsd  /.netlify/functions/ncn-site-page?page=phuc-vu%2Fhdsd%2Findex.html  200!
+/phuc-vu/hdsd/index.html  /.netlify/functions/ncn-site-page?page=phuc-vu%2Fhdsd%2Findex.html  200!

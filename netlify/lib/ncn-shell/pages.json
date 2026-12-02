@@ -274,5 +274,11 @@
   "/tien-quy-sieu-thi/index.html": "tien-quy-sieu-thi/index.html",
   "/donate": "donate/index.html",
   "/donate/": "donate/index.html",
-  "/donate/index.html": "donate/index.html"
+  "/donate/index.html": "donate/index.html",
+  "/phuc-vu/": "phuc-vu/index.html",
+  "/phuc-vu": "phuc-vu/index.html",
+  "/phuc-vu/index.html": "phuc-vu/index.html",
+  "/phuc-vu/hdsd/": "phuc-vu/hdsd/index.html",
+  "/phuc-vu/hdsd": "phuc-vu/hdsd/index.html",
+  "/phuc-vu/hdsd/index.html": "phuc-vu/hdsd/index.html"
 }
