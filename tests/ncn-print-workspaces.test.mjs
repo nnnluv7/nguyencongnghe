@@ -35,7 +35,7 @@ test('zero templates are real editable values while product names remain hints',
       if(hasZero)zeroLayouts++;
     }
   }
-  assert.equal(zeroFields,131);assert.equal(zeroLayouts,58);assert.ok(names>20);
+  assert.equal(zeroFields,132);assert.equal(zeroLayouts,59);assert.ok(names>20);
 });
 test('default zero copies do not block a filled copy, but edited incomplete copies do',()=>{
   const data=JSON.parse(read('public/assets/ncn-sticker/catalogue.json'));
