@@ -4,6 +4,7 @@ import {homeCardArt} from '../../public/assets/ncn-theme/home-card-art.js';
 import {POPUP_TOOL,withMergedPopup} from '../../public/assets/ncn-theme/popup-tool.js';
 import {CASH_FUND_ICON,CASH_FUND_TOOL,withCashFundTool} from '../../public/assets/ncn-theme/cash-fund-tool.js';
 import {toolbarHTML} from '../../public/assets/ncn-theme/toolbar.js';
+import {CUSTOMER_TOOL,withCustomerTool} from '../../public/assets/ncn-customer/shared.js';
 
 // The retained pages share these fragments. Remove them before rendering
 // catalogue entries, notices, stories or managed article text.
@@ -38,7 +39,7 @@ export function trimPublicCopy(html){
 }
 
 // Use the same first entry for the initial HTML, fallback config and hydrated menu.
-export function publicToolConfig(config){return {...config,tools:withMergedPopup(withCashFundTool(withAudioTool(config.tools)))};}
+export function publicToolConfig(config){return {...config,tools:withCustomerTool(withMergedPopup(withCashFundTool(withAudioTool(config.tools))))};}
 const audioIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+AUDIO_MIC+'</svg>';
 const receiptIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CASH_FUND_ICON+'</svg>';
 const pinIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9Z"/></svg>';
@@ -73,9 +74,21 @@ function addCashFundTool(html){
  return inserted?html.replace(/(<p id="ncn-tool-count"[^>]*>)(\d+) \/ (\d+) công cụ/,(_,start,shown,total)=>start+(Number(shown)+1)+' / '+(Number(total)+1)+' công cụ'):html;
 }
 
+function addCustomerTool(html){
+ const {id,title,href,description,tone}=CUSTOMER_TOOL;
+ const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12H2v6h4v-6H4Zm16 0h2v6h-4v-6h2Zm0 6a4 4 0 0 1-4 4h-3"/></svg>';
+ const link='<a class="ncn-nav-link" href="'+href+'" data-ncn-tool="'+id+'"'+(html.includes('ncn-customer-page')?' aria-current="page"':'')+'>'+icon+'<span>'+title+'</span></a>';
+ html=html.replace(/(<nav id="ncn-(?:navigation|game-nav)"[^>]*>)([\s\S]*?)(<\/nav>)/g,(_,open,inside,close)=>open+(inside.includes('data-ncn-tool="'+id+'"')?inside:inside.replace(/<a\b[^>]*href="\/ban-hang\/"[^>]*>[\s\S]*?<\/a>/,'$&'+link))+close);
+ if(!html.includes('id="ncn-tool-grid"')||html.includes('data-ncn-pin="'+id+'"'))return html;
+ const card='<article class="ncn-tool-card ncn-tone-'+tone+'" data-ncn-tool="'+id+'"><a class="ncn-tool-link" href="'+href+'">'+homeCardArt(id)+'<div class="ncn-tool-top"><span class="ncn-tool-icon">'+icon+'</span></div><h3>'+title+'</h3><p>'+description+'</p><span class="ncn-card-open">Mở công cụ ↗</span></a><button type="button" class="ncn-pin" data-ncn-pin="'+id+'" aria-pressed="false" aria-label="Ghim '+title+'">'+pinIcon+'</button></article>';
+ let inserted=false;
+ html=html.replace(/<article class="ncn-tool-card[^"]*"[^>]*>[\s\S]*?<\/article>/g,old=>{if(!old.includes('data-ncn-pin="sales"'))return old;inserted=true;return old+card;});
+ return inserted?html.replace(/(<p id="ncn-tool-count"[^>]*>)(\d+) \/ (\d+) công cụ/,(_,start,shown,total)=>start+(Number(shown)+1)+' / '+(Number(total)+1)+' công cụ'):html;
+}
+
 export function preparePublicTools(html){
   html=toolbarHTML(html);
-  html=addCashFundTool(addAudioTool(html));
+  html=addCustomerTool(addCashFundTool(addAudioTool(html)));
   // Keep the first paint and every retained public shell linked to Donate.
   html=html.replace(/(<nav id="ncn-(?:navigation|game-nav)"[^>]*>)([\s\S]*?)(<\/nav>)/g,(_,open,inside,close)=>open+inside+(inside.includes('href="/donate/#reg"')?'':'<a class="ncn-nav-link" href="/donate/#reg"><span>Donate · Thành viên ủng hộ</span></a>')+close);
   html=html.replace(/(<footer id="ncn-footer"[^>]*>)([\s\S]*?)(<\/footer>)/g,(_,open,inside,close)=>open+inside+(inside.includes('href="/donate/#reg"')?'':'<a class="ncn-footer-donate" href="/donate/#reg">Ủng hộ nguyencongnghe.com ♡</a>')+close);

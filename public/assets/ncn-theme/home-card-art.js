@@ -11,6 +11,7 @@ const slots={
 };
 
 export function homeCardArt(id){
+  if(id==='customer-service')return '<div class="ncn-tool-art ncn-tool-art-customer" aria-hidden="true"><img src="/assets/ncn-customer/customer-service.webp" alt="" width="512" height="512" loading="lazy" decoding="async"></div>';
   if(id==='cash-fund')return '<div class="ncn-tool-art ncn-tool-art-cash-fund" aria-hidden="true" style="--ncn-tool-art-position:0% 0%"></div>';
   if(!Object.hasOwn(slots,id))return '';
   const slot=slots[id],column=slot%5,row=Math.floor(slot/5);
