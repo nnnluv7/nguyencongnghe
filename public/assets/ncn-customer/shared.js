@@ -9,8 +9,11 @@ export function withCustomerTool(tools=[]){
 export const CUSTOMER_IMAGE='/assets/ncn-customer/customer-service.webp';
 export const MANUAL_IMAGE='/assets/ncn-customer/user-manuals.webp';
 export const MANUAL_ENDPOINT='/.netlify/functions/ncn-customer';
-export function photoURL(id,{thumb=false,download=false}={}){
- return MANUAL_ENDPOINT+'?route=photo&id='+encodeURIComponent(id)+(thumb?'&size=thumb':'')+(download?'&download=1':'');
+export const MANUAL_ORIGINAL_LIMIT=20_000_000;
+export const MANUAL_CHUNK_BYTES=2*1024*1024;
+export const MANUAL_INLINE_BYTES=3*1024*1024;
+export function photoURL(id,{thumb=false,download=false,original=false}={}){
+ return MANUAL_ENDPOINT+'?route=photo&id='+encodeURIComponent(id)+(original?'&size=original':thumb?'&size=thumb':'')+(download?'&download=1':'');
 }
 export const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
 export function zipName(value){const clean=String(value||'huong-dan').normalize('NFC').replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g,'-').replace(/^[.\s]+|[.\s]+$/g,'')||'huong-dan';if(clean.length<=140)return clean;const ext=clean.match(/\.[a-z0-9]{1,8}$/i)?.[0]||'';return clean.slice(0,140-ext.length)+ext;}

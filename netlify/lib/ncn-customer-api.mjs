@@ -1,8 +1,8 @@
 import {createHash,randomUUID} from 'node:crypto';
-import sharp from 'sharp';
+import {prepareManualImage,MAX_MANUAL_BYTES,MAX_INLINE_BYTES,saveManualPart,readManualUpload} from './ncn-customer-originals.mjs';
+export {prepareManualImage,MAX_MANUAL_BYTES} from './ncn-customer-originals.mjs';
 
-export const MAX_MANUAL_BYTES=3*1024*1024;
-const MAX_BODY=Math.ceil(MAX_MANUAL_BYTES*4/3)+8192;
+const MAX_BODY=Math.ceil(MAX_INLINE_BYTES*4/3)+8192;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const albumID=/^album-[a-f0-9]{24}$/,photoID=/^photo-[a-f0-9]{40}$/;
 const headers={'Cache-Control':'private, no-store','Netlify-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
@@ -10,7 +10,7 @@ const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,heade
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const active=item=>item.state==='active';
-const publicPhoto=({id,albumId,title,filename,width,height,bytes,createdAt,state})=>({id,albumId,title,filename,width,height,bytes,createdAt,...(state==='deleting'?{deleting:true}:{})});
+const publicPhoto=({id,albumId,title,filename,width,height,bytes,createdAt,state,originalKey,originalWidth,originalHeight,originalBytes,sha256,version})=>({id,albumId,title,filename,width,height,bytes:originalBytes||bytes,createdAt,version:version||id,hasOriginal:!!originalKey,...(originalKey?{originalWidth,originalHeight,sha256}:{}),...(state==='deleting'?{deleting:true}:{})});
 const publicAlbum=(album,photos)=>{const items=photos.filter(p=>p.albumId===album.id&&active(p));return {id:album.id,title:album.title,description:album.description,version:album.version,createdAt:album.createdAt,updatedAt:album.updatedAt,count:items.length,cover:items[0]?.id||null};};
 async function read(store){
  const result=await store.getWithMetadata('index',{type:'json'});
@@ -40,24 +40,15 @@ function text(value,max,{required=false}={}){
  const clean=value.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
  if(clean.length>max||required&&!clean)fail(400,`Nội dung cần ${required?'từ 1 đến':'không quá'} ${max} ký tự.`);return clean;
 }
-export async function prepareManualImage(encoded){
- if(typeof encoded!=='string'||!encoded.length||encoded.length>MAX_MANUAL_BYTES*4/3+4||encoded.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))fail(400,'Chọn ảnh JPG, PNG hoặc WebP hợp lệ.');
- const input=Buffer.from(encoded,'base64');if(input.length>MAX_MANUAL_BYTES)fail(413,'Ảnh gửi lên quá lớn.');
- try{
-  const source=sharp(input,{limitInputPixels:50000000,failOn:'warning'}),meta=await source.metadata();
-  if(!['jpeg','png','webp'].includes(meta.format)||meta.pages>1||!meta.width||!meta.height)fail(400,'Chọn ảnh tĩnh JPG, PNG hoặc WebP.');
-  const {data:photo,info}=await source.rotate().resize({width:3600,height:3600,fit:'inside',withoutEnlargement:true}).webp({quality:94}).toBuffer({resolveWithObject:true});
-  const thumb=await sharp(photo).resize({width:800,height:800,fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
-  return {photo,thumb,width:info.width,height:info.height};
- }catch(error){if(error.status)throw error;fail(400,'Không đọc được ảnh. Hãy chọn ảnh JPG, PNG hoặc WebP khác.');}
+function photoFilename(value,extension){
+ const clean=text(value||'huong-dan',160).replace(/[\\/:*?"<>|]/g,'-').replace(/^[. ]+|[. ]+$/g,'');
+ if(new RegExp('\\.'+(extension==='jpg'?'jpe?g':extension)+'$','i').test(clean))return clean;
+ const name=clean.replace(/\.[a-z0-9]{2,5}$/i,'').trim();return (name||'huong-dan')+'.'+extension;
 }
-function photoFilename(value){
- const name=text(value||'huong-dan',160).replace(/[\\/:*?"<>|]/g,'-').replace(/\.[a-z0-9]{2,5}$/i,'').trim();
- return (name||'huong-dan')+'.webp';
-}
+const imageKeys=item=>[...new Set([item.imageKey,item.thumbKey,item.originalKey,...(item.retiredKeys||[])].filter(Boolean))];
 async function finishDelete(store,item){
  await store.setJSON('gone-'+item.id,{deleted:true},{onlyIfNew:true});
- await Promise.all([store.delete(item.imageKey),store.delete(item.thumbKey)]);
+ await Promise.all(imageKeys(item).map(key=>store.delete(key)));
  await mutate(store,data=>{data.photos=data.photos.filter(p=>p.id!==item.id);});
 }
 export function createCustomerHandler(deps){return async req=>{
@@ -85,13 +76,16 @@ export function createCustomerHandler(deps){return async req=>{
    }
    if(!photoID.test(id))fail(404,'Ảnh không còn trong album.');
    const item=index.photos.find(p=>p.id===id&&active(p));if(!item)fail(404,'Ảnh không còn trong album.');
-   const content=await store.get(url.searchParams.get('size')==='thumb'?item.thumbKey:item.imageKey,{type:'arrayBuffer'});
+   const downloading=url.searchParams.get('download')==='1',wantsOriginal=downloading||url.searchParams.get('size')==='original';
+   const original=wantsOriginal&&!!item.originalKey,key=original?item.originalKey:!wantsOriginal&&url.searchParams.get('size')==='thumb'?item.thumbKey:item.imageKey;
+   const content=await store.get(key,{type:wantsOriginal?'stream':'arrayBuffer'});
    if(!content)fail(404,'Ảnh không còn trong album.');
-   const encoded=encodeURIComponent(item.filename).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
-   const disposition=url.searchParams.get('download')==='1'?'attachment':'inline';
-   return new Response(content,{headers:{...headers,'Content-Type':'image/webp','Content-Disposition':`${disposition}; filename="huong-dan-${id.slice(-8)}.webp"; filename*=UTF-8''${encoded}`,'Cross-Origin-Resource-Policy':'same-origin'}});
+   const filename=original?item.filename:photoFilename(item.filename,'webp'),extension=filename.split('.').pop().toLowerCase();
+   const encoded=encodeURIComponent(filename).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+   const disposition=downloading?'attachment':'inline';
+   return new Response(content,{headers:{...headers,'Content-Type':original?item.originalMime:'image/webp','Content-Disposition':`${disposition}; filename="huong-dan-${id.slice(-8)}.${extension}"; filename*=UTF-8''${encoded}`,'Cross-Origin-Resource-Policy':'same-origin','X-NCN-Original-Available':item.originalKey?'1':'0',...(wantsOriginal?{'Content-Length':String(original?item.originalBytes:item.bytes)}:{}),...(original?{'X-NCN-SHA256':item.sha256}:{})}});
   }
-  if(req.method!=='POST'||!['save-album','upload','delete-photo','delete-album'].includes(route))fail(404,'Không tìm thấy chức năng.');
+  if(req.method!=='POST'||!['save-album','upload','upload-part','delete-photo','delete-album'].includes(route))fail(404,'Không tìm thấy chức năng.');
   const user=await deps.verify(req);
   if(!user?.id)fail(401,'Đăng nhập tài khoản Admin để quản lý album.');
   if(user.admin!==true)fail(403,'Chỉ Admin được quản lý album và ảnh.');
@@ -128,32 +122,47 @@ export function createCustomerHandler(deps){return async req=>{
    return reply({deleted:true});
   }
   if(!albumID.test(input.albumId||'')||!uuid.test(input.requestId||''))fail(400,'Chọn album trước khi tải ảnh lên.');
-  const filename=photoFilename(input.filename),title=text(input.title||filename.replace(/\.webp$/,''),160);
-  const id='photo-'+hash(user.id+':'+input.albumId+':'+input.requestId.toLowerCase()).slice(0,40);
+  const replaceId=input.replaceId||null;
+  if(replaceId&&!photoID.test(replaceId))fail(400,'Mã ảnh cần thay không hợp lệ.');
+  const requestHash=hash(user.id+':'+input.albumId+':'+input.requestId.toLowerCase()),id=replaceId||'photo-'+requestHash.slice(0,40);
   const check=data=>{
    if(!data.albums.some(a=>a.id===input.albumId&&!a.deleted))fail(404,'Album không còn tồn tại.');
-   if(data.photos.filter(p=>p.albumId===input.albumId).length>=300||data.photos.length>=5000)fail(409,'Album đã đủ ảnh. Mỗi album tối đa 300 ảnh.');
+   if(replaceId){const old=data.photos.find(p=>p.id===replaceId&&p.albumId===input.albumId&&active(p));if(!old)fail(404,'Ảnh cần thay không còn trong album.');if((old.version||old.id)!==input.version)fail(409,'Ảnh đã được thay ở nơi khác. Tải lại album trước khi thay.');}
+   else if(data.photos.filter(p=>p.albumId===input.albumId).length>=300||data.photos.length>=5000)fail(409,'Album đã đủ ảnh. Mỗi album tối đa 300 ảnh.');
   };
   const before=(await read(store))?.data||{albums:[],photos:[]},duplicate=before.photos.find(p=>p.id===id);
-  if(duplicate){if(!active(duplicate))fail(409,'Ảnh này đã được xoá. Chọn ảnh để tải lại.');return reply({photo:publicPhoto(duplicate)});}
+  if(duplicate&&(!replaceId||duplicate.uploadRequest===requestHash)){if(!active(duplicate))fail(409,'Ảnh này đã được xoá. Chọn ảnh để tải lại.');if(duplicate.sha256&&input.sha256!==duplicate.sha256)fail(409,'File gốc đã thay đổi. Vui lòng chọn lại ảnh.');return reply({photo:publicPhoto(duplicate)});}
   if(await store.get('gone-'+id,{type:'json'}))fail(409,'Ảnh này đã được xoá. Chọn ảnh để tải lại.');
   check(before);
-  const image=await (deps.prepareImage||prepareManualImage)(input.image),prefix='image-'+id+'-'+randomUUID();
-  const item={id,albumId:input.albumId,title,filename,width:image.width,height:image.height,bytes:image.photo.byteLength,createdAt:now,state:'active',imageKey:prefix+'-full',thumbKey:prefix+'-thumb'};
+  if(route==='upload-part')return reply(await saveManualPart(store,input,user.id,now));
+  let source;
+  try{source=await readManualUpload(store,input,user.id);}catch(error){
+   // A simultaneous successful retry may already have removed temporary parts.
+   const saved=(await read(store))?.data.photos.find(p=>p.id===id&&active(p)&&p.uploadRequest===requestHash&&p.sha256===input.sha256);
+   if(saved)return reply({photo:publicPhoto(saved)});throw error;
+  }
+  const {original,keys:uploadKeys}=source;
+  const image=await (deps.prepareImage||prepareManualImage)(original),prefix='image-'+id+'-'+randomUUID();
+  const filename=photoFilename(input.filename,image.originalExtension),title=replaceId?duplicate.title:text(input.title||filename.replace(/\.[^.]+$/,''),160);
+  const item={id,albumId:input.albumId,title,filename,width:image.width,height:image.height,bytes:image.photo.byteLength,originalWidth:image.originalWidth,originalHeight:image.originalHeight,originalBytes:original.byteLength,originalMime:image.originalMime,sha256:input.sha256,version:randomUUID(),uploadRequest:requestHash,createdAt:duplicate?.createdAt||now,state:'active',imageKey:prefix+'-full',thumbKey:prefix+'-thumb',originalKey:prefix+'-original'};
   let published=false;
   try{
-   await store.set(item.imageKey,image.photo,{onlyIfNew:true});await store.set(item.thumbKey,image.thumb,{onlyIfNew:true});
+   await store.set(item.originalKey,original,{onlyIfNew:true});await store.set(item.imageKey,image.photo,{onlyIfNew:true});await store.set(item.thumbKey,image.thumb,{onlyIfNew:true});
    const result=await mutate(store,async data=>{
     const duplicate=data.photos.find(p=>p.id===id);
-    if(duplicate){if(!active(duplicate))fail(409,'Ảnh này đã được xoá.');return {unchanged:true,value:publicPhoto(duplicate)};}
+    if(duplicate&&(!replaceId||duplicate.uploadRequest===requestHash)){if(!active(duplicate))fail(409,'Ảnh này đã được xoá.');if(duplicate.sha256!==input.sha256)fail(409,'File gốc đã thay đổi. Vui lòng chọn lại ảnh.');return {unchanged:true,value:publicPhoto(duplicate)};}
     if(await store.get('gone-'+id,{type:'json'}))fail(409,'Ảnh này đã được xoá.');
-    check(data);data.photos.push(item);data.albums.find(a=>a.id===input.albumId).updatedAt=now;return {value:publicPhoto(item)};
+    check(data);
+    if(replaceId){item.retiredKeys=imageKeys(duplicate);data.photos=data.photos.map(p=>p.id===id?item:p);}else data.photos.push(item);
+    data.albums.find(a=>a.id===input.albumId).updatedAt=now;return {value:publicPhoto(item)};
    });
-   published=(await read(store))?.data.photos.some(p=>p.imageKey===item.imageKey)||false;
+   published=(await read(store))?.data.photos.some(p=>p.originalKey===item.originalKey)||false;
+   await Promise.allSettled(uploadKeys.map(key=>store.delete(key)));
+   if(published&&item.retiredKeys?.length){try{await Promise.all(item.retiredKeys.map(key=>store.delete(key)));await mutate(store,data=>{const photo=data.photos.find(p=>p.id===id);if(photo)photo.retiredKeys=(photo.retiredKeys||[]).filter(key=>!item.retiredKeys.includes(key));});}catch{/* A later deletion also removes retired files. */}}
    return reply({photo:result},201);
   }finally{
    if(!published){let referenced;try{referenced=(await read(store))?.data.photos.some(p=>p.imageKey===item.imageKey)||false;}catch{referenced=true;}
-    if(!referenced)await Promise.allSettled([store.delete(item.imageKey),store.delete(item.thumbKey)]);
+    if(!referenced)await Promise.allSettled([item.imageKey,item.thumbKey,item.originalKey].map(key=>store.delete(key)));
    }
   }
  }catch(error){return reply({error:error.status?error.message:'Chưa kết nối được album. Vui lòng thử lại.'},error.status||503);}
