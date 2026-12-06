@@ -14,5 +14,5 @@ export default (req,context)=>createLibraryHandler({
   production:()=>context?.deploy?.context==='production',seed,originalBodies,news:currentNews,
   verify:request=>verifyIdentity(request,getIdentityConfig()),
   store:()=>getStore({name:'ncn-site-library-v1',consistency:'strong'}),
-  app:view=>readFile(join(root,view==='library'?'admin-library.html':'admin-hub.html'),'utf8')
+  app:view=>readFile(join(root,view==='library'?'admin-library.html':view==='bi'?'admin-bi.html':'admin-hub.html'),'utf8')
 })(req);

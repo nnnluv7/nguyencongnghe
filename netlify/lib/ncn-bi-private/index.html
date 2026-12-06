@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <base href="/assets/ncn-bi/">
+  <meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142d65">
+  <meta name="description" content="Bảng điều hành Nghĩa Thắng và Nhân Cơ, tổng hợp từ ảnh báo cáo.">
+  <title>NCN · Báo cáo từ ảnh</title>
+  <link rel="stylesheet" href="styles.css?v=20261206-rt1">
+  <link rel="stylesheet" href="dashboard.css?v=20261206-rt1">
+  <link rel="stylesheet" href="realtime.css?v=20261206-rt1">
+</head>
+<body>
+ <div id="bi-loading" class="coverage">Đang kiểm tra quyền Admin và tải báo cáo…</div>
+ <div class="bi-cloud-toolbar" data-html2canvas-ignore><a href="/admin/" target="_parent">NCN · Quản trị Admin</a><button class="btn secondary" id="bi-transfer">Nhận dữ liệu bản riêng</button><button class="btn secondary" id="bi-cloud-save">Lưu trên web</button><span id="bi-cloud-status" role="status">Đang kết nối…</span></div>
+  <aside class="sidebar" hidden>
+    <a class="brand" href="#overview" aria-label="NCN báo cáo"><span class="brand-mark">N</span><span>NCN<span class="brand-sub">BÁO CÁO TỪ ẢNH</span></span></a>
+    <nav aria-label="Báo cáo">
+      <button data-view="overview" class="nav active"><span data-icon="grid"></span>Dashboard</button>
+      <button data-view="realtime" class="nav"><span data-icon="chart"></span>Realtime</button>
+      <button data-view="july" class="nav"><span data-icon="grid"></span>Bảng chi tiết</button>
+      <button data-view="employees" class="nav"><span data-icon="people"></span>Năng lực nhân viên<span class="nav-count">7</span></button>
+      <button data-view="competition" class="nav"><span data-icon="flag"></span>Thi đua</button>
+      <button data-view="revenue" class="nav"><span data-icon="chart"></span>Tỷ trọng doanh thu</button>
+      <button data-view="sources" class="nav"><span data-icon="image"></span>Ảnh đối chiếu</button>
+    </nav>
+    <div class="sidebar-tip"><div class="tip-icon" data-icon="image"></div><strong>Dữ liệu bắt đầu từ ảnh</strong><p>Xem cùng một bảng, dù không có file Excel.</p><button class="tip-btn" id="workflow-btn">Cách cập nhật</button></div>
+    <div class="owner"><span class="avatar owner-avatar">N</span><span><strong>Nguyên</strong><small>Cụm 7902 · 2 siêu thị</small></span></div>
+  </aside>
+
+  <main hidden>
+    <header class="topbar" data-html2canvas-ignore><div class="breadcrumbs">Cụm 7902 <span>/</span> <strong id="crumb">Dashboard</strong></div><div class="top-actions"><button class="btn secondary theme-button" id="theme-btn" aria-pressed="false">☾ Giao diện tối</button><button class="btn capture-button" id="capture-btn" title="Tải ảnh PNG của toàn bộ báo cáo đang xem">📷 Chụp ảnh</button><button class="icon-btn" id="print-btn" aria-label="In hoặc lưu PDF" title="In hoặc lưu PDF"><span data-icon="print"></span></button><button class="btn primary" id="update-btn"><span data-icon="upload"></span>Cập nhật dữ liệu</button></div></header>
+    <div class="page">
+      <section class="page-heading"><div><div class="eyebrow">NGHĨA THẮNG & NHÂN CƠ</div><h1 id="page-title">Điều hành kinh doanh</h1><p id="page-subtitle">Lũy kế tháng 12/2026 · Tổng hợp từ ảnh báo cáo</p></div><div class="snapshot-pill"><span data-icon="calendar"></span><span>Ảnh cập nhật<strong id="snapshot-date">05/12/2026</strong></span></div></section>
+      <div class="filterbar scope-controls"><label class="scope-field"><span>Siêu thị</span><span class="scope-select"><select id="store-select" aria-label="Chọn siêu thị"><option value="all">Tổng cụm · 2 siêu thị</option><option value="7902">Nghĩa Thắng · 7902</option><option value="2454">Nhân Cơ · 2454</option></select></span></label><label class="scope-field employee-scope"><span>Nhân viên</span><span class="scope-select"><select id="staff-select" aria-label="Chọn nhân viên"><option value="all">Tất cả nhân viên</option></select></span></label><button class="reset-scope" id="reset-scope" title="Xem lại tổng cụm">Tổng cụm</button><span class="asof" id="asof"></span></div>
+      <div id="view-content" aria-live="polite"></div>
+      <footer class="page-footer"><span>NCN · Báo cáo từ ảnh</span><span id="data-origin">Đọc ảnh trên thiết bị · Rà số liệu trước khi áp dụng</span></footer>
+    </div>
+  </main>
+
+  <dialog id="detail-dialog" class="detail-dialog"><div id="detail-body"></div></dialog>
+  <dialog id="update-dialog"><div class="modal-head"><div><span class="eyebrow">NGUỒN DỮ LIỆU</span><h2>Cập nhật bảng báo cáo</h2></div><button class="icon-btn close-dialog" aria-label="Đóng"><span data-icon="close"></span></button></div><div class="modal-content"><p class="lead">Tải ảnh chụp báo cáo để đọc số và cập nhật các bảng trực quan.</p><div class="flow-steps"><div><b>1</b><span><strong>Chọn ảnh chụp rõ chữ</strong><small>Hỗ trợ hồ sơ sức khỏe, thi đua, doanh thu nhân viên và các ảnh Realtime.</small></span></div><div><b>2</b><span><strong>Hệ thống đọc và sắp xếp số liệu</strong><small>Bộ đọc chạy trên thiết bị. Lần đầu cần tải bộ nhận dạng chữ.</small></span></div><div><b>3</b><span><strong>Rà lại rồi áp dụng</strong><small>Kiểm tra số nhận dạng và chọn đúng siêu thị trước khi lưu.</small></span></div></div><button class="btn primary" id="open-photo-btn"><span data-icon="image"></span>Tải ảnh báo cáo</button><div class="update-actions"><label class="btn secondary" for="import-file"><span data-icon="upload"></span>Khôi phục file dữ liệu</label><input id="import-file" type="file" accept=".json,application/json" hidden><button class="btn secondary" id="export-btn"><span data-icon="download"></span>Tải dữ liệu hiện tại</button></div><p class="muted small">Số liệu được lưu trên web dành riêng cho Admin. Ảnh gốc mới lưu trên thiết bị tải lên; file sao lưu không chứa ảnh.</p><div id="import-status" role="status"></div></div></dialog>
+  <dialog id="image-dialog" class="image-dialog"><div class="image-toolbar"><strong id="image-title"></strong><button class="icon-btn close-dialog" aria-label="Đóng ảnh"><span data-icon="close"></span></button></div><div class="image-scroll"><img id="source-image" alt="Ảnh báo cáo gốc"></div></dialog>
+  <div id="toast" role="status"></div>
+<script src="main-boot.js?v=20261206-rt1"></script></body>
+</html>

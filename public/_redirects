@@ -1,3 +1,6 @@
+/admin/bao-cao/  /.netlify/functions/ncn-site-page?page=admin%2Fbao-cao%2Findex.html  200!
+/admin/bao-cao  /.netlify/functions/ncn-site-page?page=admin%2Fbao-cao%2Findex.html  200!
+/admin/bao-cao/index.html  /.netlify/functions/ncn-site-page?page=admin%2Fbao-cao%2Findex.html  200!
 # Retired exam history links return to the homepage.
 /p/lich-su-thi.html  /  301!
 /p/lich-su-thi  /  301!

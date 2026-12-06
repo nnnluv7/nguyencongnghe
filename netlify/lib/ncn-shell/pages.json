@@ -280,5 +280,8 @@
   "/phuc-vu/index.html": "phuc-vu/index.html",
   "/phuc-vu/hdsd/": "phuc-vu/hdsd/index.html",
   "/phuc-vu/hdsd": "phuc-vu/hdsd/index.html",
-  "/phuc-vu/hdsd/index.html": "phuc-vu/hdsd/index.html"
+  "/phuc-vu/hdsd/index.html": "phuc-vu/hdsd/index.html",
+  "/admin/bao-cao/": "admin/bao-cao/index.html",
+  "/admin/bao-cao": "admin/bao-cao/index.html",
+  "/admin/bao-cao/index.html": "admin/bao-cao/index.html"
 }

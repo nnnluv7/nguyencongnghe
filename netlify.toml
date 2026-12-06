@@ -142,3 +142,9 @@
 [functions."ncn-profile"]
   node_bundler = "esbuild"
   external_node_modules = ["@netlify/identity", "@netlify/blobs", "sharp"]
+
+# Admin-only business reports: HTML and data are checked by Identity on the server.
+[functions."ncn-bi"]
+  node_bundler = "esbuild"
+  included_files = ["netlify/lib/ncn-bi-private/**"]
+  external_node_modules = ["@netlify/identity", "@netlify/blobs"]

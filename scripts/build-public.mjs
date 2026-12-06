@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import sharp from 'sharp';
 import wawoff2 from 'wawoff2';
+import {buildBIAssets} from './build-bi-assets.mjs';
 import {buildPikachuArt} from './build-pikachu-art.mjs';
 import {catalogueForSection} from './lib/tool-catalogue.mjs';
 import {assetPath,localAssetPath,stylesheetKey,optimizePublicHTML} from '../netlify/lib/ncn-public-assets.mjs';
@@ -154,6 +155,7 @@ export async function buildPublic(){
   for(let i=0;i<htmlFiles.length;i++)await writeFile(output+'/'+relative(root,htmlFiles[i]),optimizePublicHTML(htmls[i],manifest));
   await writeFile('netlify/lib/ncn-shell/assets.generated.json',JSON.stringify(manifest));
   await writeFile(output+'/asset-build.json',JSON.stringify({version:1,modules:Object.keys(manifest.modules).length,styles:Object.keys(manifest.styles).length}));
+  await buildBIAssets(output);
   console.log('Built '+htmlFiles.length+' public pages, '+Object.keys(manifest.modules).length+' shared module entries, '+Object.keys(manifest.styles).length+' combined stylesheets.');
   return manifest;
 }

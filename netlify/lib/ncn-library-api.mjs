@@ -117,7 +117,7 @@ export function createLibraryHandler(deps){return async req=>{
     if(!user)libraryError(401,'Đăng nhập tài khoản ADMIN để tiếp tục.');
     if(!user.admin)libraryError(403,'Chỉ ADMIN được sử dụng khu vực quản trị.');
     if(route==='app'&&method==='GET'){
-      const view=new URL(req.url).searchParams.get('view')==='library'?'library':'hub';
+      const requested=new URL(req.url).searchParams.get('view'),view=['library','bi'].includes(requested)?requested:'hub';
       return reply({html:await deps.app(view)});
     }
     const store=deps.store(),old=await readLibrary(store),index=old?.data||emptyLibrary(),items=mergedLibrary(deps.seed,index);
