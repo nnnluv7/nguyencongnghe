@@ -15,6 +15,7 @@ try{
  window.INITIAL_SNAPSHOT=record.snapshot||empty;window.NCN_REPORT_RUNTIME={server:true};
  for(const script of ['realtime-model.js','snapshot-schema.js','app.js','dashboard-model.js','dashboard.js','realtime.js','capture.js','ocr-parser.js','realtime-parser.js','ocr.js'])await loadScript(script);
  document.querySelector('#bi-loading').remove();document.querySelector('main').hidden=false;document.querySelector('.sidebar').hidden=false;
+ const importButton=document.createElement('button');importButton.type='button';importButton.className='btn secondary';importButton.textContent='Nhập file dữ liệu';importButton.addEventListener('click',()=>document.querySelector('#update-dialog').showModal());status.before(importButton);
  show(record.snapshot?'Đã tải dữ liệu riêng của Admin.':'Chưa có dữ liệu. Chọn “Nhận dữ liệu bản riêng” hoặc tải ảnh báo cáo.');
  window.addEventListener('ncn-report-snapshot',event=>{pending=structuredClone(event.detail);if(!saving&&!conflict)save();});
  document.querySelector('#bi-cloud-save').addEventListener('click',()=>{pending=structuredClone(window.NCNApp.getData());if(conflict){show('Có bản mới trên web. Tải file dữ liệu đang xem, rồi tải lại trang để đối chiếu.');return;}save();});
