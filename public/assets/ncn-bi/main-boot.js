@@ -4,7 +4,7 @@ const endpoint='/.netlify/functions/ncn-bi',status=document.querySelector('#bi-c
 let version=null,pending=null,saving=false,conflict=false,portal=null,requestId=null;
 const show=message=>{status.textContent=message;};
 async function api(route,body){const res=await fetch(endpoint+'?route='+route,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});const value=await res.json();if(!res.ok){if([401,403].includes(res.status)){document.querySelector('main').hidden=true;document.querySelector('.sidebar').hidden=true;show(value.error);parent.postMessage({type:'NCN_BI_ACCESS_EXPIRED'},location.origin);}throw Object.assign(Error(value.error||'Chưa kết nối được báo cáo.'),{status:res.status});}return value;}
-async function loadScript(name){await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=name+'?v=20261206-rt1';el.onload=resolve;el.onerror=()=>reject(Error('Chưa tải được giao diện báo cáo.'));document.body.append(el);});}
+async function loadScript(name){await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=name+'?v=20261206-ocr2';el.onload=resolve;el.onerror=()=>reject(Error('Chưa tải được giao diện báo cáo.'));document.body.append(el);});}
 async function save(){if(saving||!pending||conflict)return;saving=true;show('Đang lưu số liệu lên tài khoản Admin…');const snapshot=pending;pending=null;let failed=false;
  try{const result=await api('snapshot',{snapshot,version});version=result.version;show('Đã lưu trên web · '+new Date(result.updatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}));}
  catch(error){failed=true;pending||=snapshot;if(error.status===409)conflict=true;show(error.message+' Dữ liệu đang xem vẫn còn; tải file sao lưu trước khi tải lại.');}
@@ -13,7 +13,7 @@ async function save(){if(saving||!pending||conflict)return;saving=true;show('Đa
 try{
  const record=await api('snapshot');version=record.version;const empty=await (await fetch('empty-snapshot.json',{cache:'no-store'})).json();
  window.INITIAL_SNAPSHOT=record.snapshot||empty;window.NCN_REPORT_RUNTIME={server:true};
- for(const script of ['realtime-model.js','snapshot-schema.js','app.js','dashboard-model.js','dashboard.js','realtime.js','capture.js','ocr-parser.js','realtime-parser.js','ocr.js'])await loadScript(script);
+ for(const script of ['realtime-model.js','snapshot-schema.js','app.js','dashboard-model.js','dashboard.js','realtime.js','capture.js','ocr-parser.js','realtime-parser.js','ocr-runtime.js','ocr.js'])await loadScript(script);
  document.querySelector('#bi-loading').remove();document.querySelector('main').hidden=false;document.querySelector('.sidebar').hidden=false;
  const importButton=document.createElement('button');importButton.type='button';importButton.className='btn secondary';importButton.textContent='Nhập file dữ liệu';importButton.addEventListener('click',()=>document.querySelector('#update-dialog').showModal());status.before(importButton);
  show(record.snapshot?'Đã tải dữ liệu riêng của Admin.':'Chưa có dữ liệu. Chọn “Nhận dữ liệu bản riêng” hoặc tải ảnh báo cáo.');
