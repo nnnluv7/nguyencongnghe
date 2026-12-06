@@ -49,6 +49,9 @@ export function mountAdminGate({host,doc=document,win=window,fetcher=fetch,ident
       if(host.dataset.view==='library'){
         const module=await import('./library.js?v=20261025-featured-1');if(disposed||generation!==epoch)return;
         disposeApp=module.mountLibraryAdmin({host,doc,win,api}).destroy;
+      }else if(host.dataset.view==='bi'){
+        const module=await import('./bi-frame.js?v=20261206-dialog-scroll-1');if(disposed||generation!==epoch)return;
+        disposeApp=module.mountBIFrame({host,doc,win}).destroy;
       }
     }catch(error){if(!disposed&&generation===epoch&&(error.name!=='AbortError'||timedOut))access(timedOut?'Kết nối quản trị đang chậm. Anh thử lại nhé.':error.message||'Chưa tải được khu vực quản trị.',true);}
     finally{win.clearTimeout(timer);if(generation===epoch)loadingUser=null;}
