@@ -115,8 +115,9 @@ try{
     await desktop.goto(base+path);
     await desktop.locator('[data-ready=true] .st-cards .st-card').first().waitFor();
     if(path==='/popup-a7/'){
-      assert.equal(await desktop.locator('#st-cards .st-card').count(),36);
+      assert.equal(await desktop.locator('#st-cards .st-card').count(),37);
       assert.equal(await desktop.locator('[data-card-model="sam-tet-som"]').count(),1);
+      assert.equal(await desktop.locator('[data-card-model="sam-tet-som-a5"]').count(),1);
       assert.equal(await desktop.locator('#st-cards .pp-industry > h3').count(),7);
       if(industry)await desktop.locator('#pp-industries [data-industry="'+industry+'"]').click();
     }
