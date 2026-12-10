@@ -60,7 +60,7 @@ export function validateForPrint(layout,rows) {
 }
 
 function frame(layout,row,{examples=false,position=0,editable=false,copyIndex=0}={}) {
-  return (layout.prototypes?.[position]||layout.prototype).replace(/<input\b[^>]*>/g,tag=>{
+  const html=(layout.prototypes?.[position]||layout.prototype).replace(/<input\b[^>]*>/g,tag=>{
     const index=Number(tag.match(/\bdata-field="(\d+)"/)?.[1]);
     const field=layout.fields[index];
     if(!field)throw new Error('Mẫu in không hợp lệ.');
@@ -72,6 +72,7 @@ function frame(layout,row,{examples=false,position=0,editable=false,copyIndex=0}
     const rendered=tag.replace(/\s*\/?>(\s*)$/,(_,space)=>` value="${escapeHTML(value)}"${style}>${space}`);
     return editable?editableInput(rendered,field,copyIndex):rendered;
   });
+  return layout.decorateFrame?layout.decorateFrame(html,row,{examples,editable,copyIndex}):html;
 }
 
 export function paginate(layout,rows) {

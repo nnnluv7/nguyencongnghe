@@ -33,6 +33,9 @@ try{
     const frame=page.frameLocator('#st-preview');
     await frame.locator('.ncn-tet-label').first().waitFor();
     assert.equal(await frame.locator('.ncn-tet-label').count(),6);
+    assert.equal(await frame.locator('.tet-price').first().inputValue(),'0.000.000');
+    assert.equal(await frame.locator('.tet-qr-svg').count(),0);
+    assert.equal(await frame.locator('.tet-qr-number').first().getAttribute('inputmode'),'numeric');
     assert.equal(await page.locator('#st-paper').inputValue(),'A4');
     assert.equal(await page.locator('#st-paper').isDisabled(),true);
     assert.ok((await page.locator('#st-summary').innerText()).includes('6 popup · 1 tờ A4'));
@@ -43,7 +46,20 @@ try{
       await frame.locator(`[data-ncn-copy="${i}"][data-field="0"]`).fill(samples[i]);
       await frame.locator(`[data-ncn-copy="${i}"][data-field="1"]`).fill(i===0?'99.990.000đ':`${i+1}.990.000đ`);
     }
-    await frame.locator('[data-ncn-copy="5"][data-field="1"]').press('Tab');
+    const qrInput=frame.locator('[data-ncn-copy="0"][data-field="2"]');
+    await qrInput.fill('000123456789');
+    assert.equal(await frame.locator('.tet-qr-svg').count(),1);
+    await qrInput.fill('000222333444');
+    assert.equal(await frame.locator('.tet-qr-svg').first().getAttribute('aria-label'),'Mã QR 000222333444');
+    await qrInput.fill('');
+    assert.equal(await frame.locator('.tet-qr-svg').count(),0);
+    await qrInput.fill('12a34');
+    assert.equal(await frame.locator('.tet-qr-svg').count(),0);
+    assert.equal(await qrInput.getAttribute('aria-invalid'),'true');
+    const codes=['000123456789','024540000002','079020000003','000000004','001234567890123456789012345678901234567890123456','0357545757'];
+    for(let i=0;i<6;i++)await frame.locator(`[data-ncn-copy="${i}"][data-field="2"]`).fill(codes[i]);
+    for(let i=0;i<6;i++)assert.equal(await frame.locator('.ncn-tet-label').nth(i).locator('.tet-qr-svg').getAttribute('aria-label'),'Mã QR '+codes[i]);
+    await frame.locator('[data-ncn-copy="5"][data-field="2"]').press('Tab');
     if(width<960)await page.getByRole('button',{name:'Nhập nội dung',exact:true}).click();
     let download;
     try{[download]=await Promise.all([page.waitForEvent('download',{timeout:10000}),page.locator('#st-download').click()]);}
@@ -54,6 +70,8 @@ try{
     const html=await readFile(await download.path(),'utf8');
     assert.equal((html.match(/<article class="ncn-tet-label">/g)||[]).length,6);
     assert.ok(html.includes('value="99.990.000đ"'));
+    assert.equal((html.match(/class="tet-qr-svg"/g)||[]).length,6);
+    for(const code of codes)assert.ok(html.includes(`aria-label="Mã QR ${code}"`));
     for(const name of samples)assert.ok(html.includes(`value="${name}"`));
     assert.doesNotMatch(html,/data-ncn-copy=|<script\b/);
     assert.doesNotMatch(html,/url\(['"]?\/assets/);
@@ -67,7 +85,9 @@ try{
       const sheet=document.querySelector('.ncn-sheet').getBoundingClientRect();
       const cells=[...document.querySelectorAll('.ncn-tet-label')].map(el=>{const r=el.getBoundingClientRect();return {x:r.x-sheet.x,y:r.y-sheet.y,width:r.width,height:r.height};});
       const fits=[...document.querySelectorAll('.tet-price')].map(input=>{const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),style=getComputedStyle(input);ctx.font=style.font;return {value:input.value,width:ctx.measureText(input.value).width,available:input.clientWidth};});
-      return {width:sheet.width,height:sheet.height,cells,fits,prices:[...document.querySelectorAll('.tet-price')].map(input=>getComputedStyle(input).fontSize),headings:[...document.querySelectorAll('.tet-heading strong')].map(el=>getComputedStyle(el).fontSize),nameAlign:[...document.querySelectorAll('.tet-product')].map(el=>getComputedStyle(el).textAlign),visibleCuts:[...document.querySelectorAll('.tet-cut-guides')].filter(el=>getComputedStyle(el).display!=='none').length};
+      const headings=[...document.querySelectorAll('.tet-heading strong')].map(el=>({fontSize:getComputedStyle(el).fontSize,width:el.getBoundingClientRect().width,available:el.parentElement.clientWidth,decorations:[...el.parentElement.querySelectorAll('svg')].reduce((sum,svg)=>sum+svg.getBoundingClientRect().width,0)+parseFloat(getComputedStyle(el.parentElement).gap)*2}));
+      const qr=[...document.querySelectorAll('.tet-qr-svg')].map(el=>{const r=el.getBoundingClientRect(),cell=el.closest('article').getBoundingClientRect(),price=el.closest('article').querySelector('.tet-price').getBoundingClientRect();return {x:r.left-cell.left,y:r.top-cell.top,width:r.width,height:r.height,belowPrice:r.top>=price.bottom};});
+      return {width:sheet.width,height:sheet.height,cells,fits,prices:[...document.querySelectorAll('.tet-price')].map(input=>({fontSize:getComputedStyle(input).fontSize,weight:getComputedStyle(input).fontWeight})),headings,qr,nameAlign:[...document.querySelectorAll('.tet-product')].map(el=>getComputedStyle(el).textAlign),visibleCuts:[...document.querySelectorAll('.tet-cut-guides')].filter(el=>getComputedStyle(el).display!=='none').length};
     });
     const pxPerMM=96/25.4;
     for(const [i,cell] of geometry.cells.entries()){
@@ -77,15 +97,18 @@ try{
       assert.ok(Math.abs(cell.y/pxPerMM-Math.floor(i/2)*99)<.03);
     }
     assert(geometry.fits.every(item=>item.width<=item.available),JSON.stringify(geometry.fits));
-    assert(geometry.prices.every((price,i)=>parseFloat(price)>parseFloat(geometry.headings[i])*2));
+    assert(geometry.headings.every(heading=>parseFloat(heading.fontSize)===47&&heading.width+heading.decorations<=heading.available));
+    assert(geometry.prices.every((price,i)=>parseFloat(price.fontSize)>parseFloat(geometry.headings[i].fontSize)*1.8&&Number(price.weight)>=800));
+    assert(geometry.qr.every(code=>Math.abs(code.x/pxPerMM-3)<.03&&Math.abs(code.width/pxPerMM-20)<.03&&code.belowPrice));
     assert(geometry.nameAlign.every(value=>value==='right'));
     assert.equal(geometry.visibleCuts,1);
     await print.screenshot({path:out+`/tet-${width}.png`,fullPage:true});
+    for(let i=0;i<6;i++)await print.locator('.tet-qr-svg').nth(i).screenshot({path:out+`/qr-${width}-${i}.png`,scale:'css'});
     if(width===1280)await print.pdf({path:out+'/tet-a4-six.pdf',preferCSSPageSize:true,printBackground:false});
     await page.screenshot({path:out+`/editor-${width}.png`,fullPage:true});
     await writeFile(out+`/geometry-${width}.json`,JSON.stringify(geometry,null,2));
     assert.deepEqual(errors,[]);
     await context.close();
   }
-  console.log('PASS: compiled desktop/mobile editor, six independent names and prices, exact 105 × 99 mm cells, complete passive offline export, unclipped prices, right-aligned names and cut lines.');
+  console.log('PASS: desktop/mobile editor, six independent QR strings including leading zeroes, edits/clear/invalid input, exact 105 × 99 mm cells, passive offline export, enlarged headings, bold unclipped prices, QR bottom left and product name bottom right.');
 }finally{await browser.close();await new Promise(done=>server.close(done));}

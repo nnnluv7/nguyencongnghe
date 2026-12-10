@@ -90,6 +90,7 @@ export function createDirectEditor({app,frame,stage,getState,onChange,onSelect,o
     child.querySelectorAll('[data-ncn-mirror]').forEach(node=>{
       try{node.textContent=String(copyAt(state.rows,Number(node.dataset.ncnCopy)).row.values[Number(node.dataset.ncnMirror)]??'');}catch{}
     });
+    state.layout.syncPreview?.(child,state.rows);
     markActive();
   }
   function commit(input){
