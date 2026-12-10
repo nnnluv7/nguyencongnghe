@@ -69,5 +69,5 @@
     }
     return {start(){void awake.start();},check,adopt,wait(task,timeout,message){check();return wait(task,{signal:controller.signal,timeout,message});},dispose,cancel:dispose};
   }
-  return {resources,wait,screenAwake,session};
+  return {startupLanguages:'vie+eng',textLanguages:'vie',layoutLanguages:'eng',numericLanguages:'eng',resources,wait,screenAwake,session};
 });

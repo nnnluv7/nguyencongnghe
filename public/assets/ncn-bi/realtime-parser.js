@@ -29,7 +29,7 @@ function parse(data,w,h,current,P){
  if(/B.O C.O B[IL1]/.test(t)&&/DOANH THU/.test(t)&&/\b\d{6}\b/.test(t)){
   const header=lines.find(l=>/DOANH THU/.test(text(l))&&l.y>h*.08),minY=header?.y||h*.10;
   const rows=lines.filter(l=>l.y>minY+w*.015),employees=[],numericRegions=[];let active=null,totalQuantity=null,totalRevenue=null;
-  const known=new Map(current.employees.map(e=>[e.id,e.name]));
+  const known=P.nameIndex(current);
   for(const l of rows){const labelWords=l.words.filter(x=>x.x<w*.54),label=labelWords.map(x=>x.text).join(' '),id=label.match(/\b(\d{5,8})\b/),quantity=P.number(l.words.filter(x=>x.x>w*.54&&x.x<w*.77).map(x=>x.text).join(' ')),revenue=P.number(l.words.filter(x=>x.x>=w*.77).map(x=>x.text).join(' '));
    if(/^T[O0]NG/.test(norm(label))){totalQuantity=quantity;totalRevenue=revenue;continue;}
    if(id){active={id:id[1],name:known.get(id[1])||label.replace(id[0],'').replace(/^\s*[-–:]+/,'').trim(),quantity,revenue,groups:[]};employees.push(active);for(const [field,x0,x1]of [['quantity',.54,.77],['revenue',.77,.99]])numericRegions.push({path:`sales.employees.${employees.length-1}.${field}`,x:w*x0,y:l.y-w*.022,width:w*(x1-x0),height:w*.044});}

@@ -13,6 +13,6 @@ test('deployed OCR assets include every LSTM engine the installed Tesseract sele
   const engines=[...new Set(selector.match(/tesseract-core-(?:relaxedsimd-|simd-)?lstm\.wasm\.js/g))];
   assert.ok(engines.length>=3,'cover normal, SIMD and relaxed SIMD selection');
   for(const engine of engines)for(const file of [engine,engine.slice(0,-3)])assert.ok((await stat(join(output,'assets/ncn-bi/ocr/core',file))).size>0,file);
-  for(const file of ['worker.min.js','tesseract.min.js','lang/eng.traineddata.gz'])assert.ok((await stat(join(output,'assets/ncn-bi/ocr',file))).size>0,file);
+  for(const file of ['worker.min.js','tesseract.min.js','lang/eng.traineddata.gz','lang/vie.traineddata.gz'])assert.ok((await stat(join(output,'assets/ncn-bi/ocr',file))).size>0,file);
  }finally{await rm(output,{recursive:true,force:true});}
 });
