@@ -34,26 +34,26 @@ function qrMarkup(value,{strict=true}={}) {
 // Advance widths from the bundled mt2-mincap font. Leave room for bold strokes;
 // longer actual prices shrink to fit instead of losing their last digits.
 const advances=[.405762,.258789,.39502,.37207,.398926,.383789,.405762,.316895,.37207,.405762];
-function priceSize(value,scale=100) {
+function priceSize(value,scale=100,{fontSize=112,available=368}={}) {
   let width=0;
   for(const ch of String(value??''))width+=/\d/.test(ch)?advances[Number(ch)]:ch==='.'||ch===','?.214844:ch==='đ'||ch==='d'?.361817:ch==='Đ'||ch==='D'?.434083:ch===' '?.203125:.8;
-  return Math.min(112*scale/100,width?368/width:112*scale/100).toFixed(2);
+  return Math.min(fontSize*scale/100,width?available/width:fontSize*scale/100).toFixed(2);
 }
 
-function decorateFrame(html,row,{examples,editable,copyIndex}) {
+function decorateFrame(html,row,{examples,editable,copyIndex},typography) {
   const number=row.values[2]||(!editable&&examples?tetPriceLayout.fields[2].example:'');
   html=html.replace('<!--tet-qr-->',qrMarkup(number,{strict:!editable}));
-  html=html.replace(/<input\b[^>]*class="tet-price"[^>]*>/,tag=>tag.replace(/\sstyle="[^"]*"/g,'').replace(/>$/,` style="font-size:${priceSize(row.values[1],row.scales[1])}px">`));
+  html=html.replace(/<input\b[^>]*class="tet-price"[^>]*>/,tag=>tag.replace(/\sstyle="[^"]*"/g,'').replace(/>$/,` style="font-size:${priceSize(row.values[1],row.scales[1],typography)}px">`));
   return editable?html.replace('<article class="ncn-tet-label">',`<article class="ncn-tet-label" data-tet-copy="${copyIndex}">`):html;
 }
 
-function syncPreview(document,rows) {
+function syncPreview(document,rows,typography) {
   document.querySelectorAll('[data-tet-copy]').forEach(label=>{
     const {row}=copyAt(rows,Number(label.dataset.tetCopy)),value=String(row.values[2]??'');
     const qr=label.querySelector('.tet-qr-code');
     if(qr.dataset.value!==value){qr.innerHTML=qrMarkup(value,{strict:false});qr.dataset.value=value;}
     label.querySelector('.tet-qr-number').setAttribute('aria-invalid',String(Boolean(value&&!/^\d{1,48}$/.test(value))));
-    label.querySelector('.tet-price').style.fontSize=priceSize(row.values[1],row.scales[1])+'px';
+    label.querySelector('.tet-price').style.fontSize=priceSize(row.values[1],row.scales[1],typography)+'px';
   });
 }
 
@@ -91,13 +91,48 @@ export const tetPriceLayout = {
   `
 };
 
+const halfTypography={fontSize:200,available:744};
+const halfCuts='<svg class="tet-cut-guides" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 148.5H210" fill="none" stroke="#000" stroke-width=".18" stroke-dasharray="1.4 1.1"/></svg>';
+
+export const tetA5Layout = {
+  ...tetPriceLayout,
+  id:'sam-tet-som-a4-2-a5',model:'sam-tet-som-a5',size:'A4 · 2 ô A5 bằng nhau',perPage:2,
+  contentClass:'ncn-tet-grid ncn-tet-grid--a5',
+  fields:tetPriceLayout.fields.map((field,i)=>({...field,...(i===0?{fontSize:28}:i===1?{example:'00.000.000',initial:'00.000.000',fontSize:200}:{fontSize:11})})),
+  decorateFrame:(html,row,options)=>decorateFrame(html,row,options,halfTypography),
+  syncPreview:(document,rows)=>syncPreview(document,rows,halfTypography),
+  prototype:tetPriceLayout.prototype.replace(cuts,halfCuts),
+  css:tetPriceLayout.css+`
+  .ncn-tet-grid--a5{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+  .ncn-tet-grid--a5 .ncn-tet-label{padding:7mm 6mm 6mm}
+  .ncn-tet-grid--a5 .tet-heading{gap:2.5mm;min-height:28mm}
+  .ncn-tet-grid--a5 .tet-heading strong{font-size:94px}
+  .ncn-tet-grid--a5 .tet-blossom{flex-basis:12.8mm;width:12.8mm;height:12.8mm}
+  .ncn-tet-grid--a5 input.tet-price{height:64mm;font-size:200px;letter-spacing:-.6px;-webkit-text-stroke:1px #000}
+  .ncn-tet-grid--a5 .tet-footer{gap:5mm;min-height:34.5mm}
+  .ncn-tet-grid--a5 .tet-qr-wrap{flex-basis:30mm;width:30mm}
+  .ncn-tet-grid--a5 .tet-qr-code,.ncn-tet-grid--a5 .tet-qr-svg{width:30mm;height:30mm}
+  .ncn-tet-grid--a5 input.tet-qr-number{height:4.5mm;font-size:11px}
+  .ncn-tet-grid--a5 .tet-product-wrap{min-height:12mm}
+  .ncn-tet-grid--a5 input.tet-product{height:12mm;font-size:28px}
+  `
+};
+
 export function withTetPriceTemplate(data) {
-  if(data.models.some(model=>model.id==='sam-tet-som'))return data;
   const model={
     id:'sam-tet-som',name:'SẮM TẾT SỚM · A4 ĐEN TRẮNG',group:'giam-gia',industry:'CHUNG',
     size:'A4',small:true,note:'6 ô bằng nhau, giá lớn, mã QR nhập riêng từng ô.',
     thumbnail:'/assets/ncn-popup/media/sam-tet-som.svg',
     variants:[{layout:tetPriceLayout.id,size:tetPriceLayout.size}]
   };
-  return {...data,models:[model,...data.models],layouts:[tetPriceLayout,...data.layouts]};
+  const halfModel={
+    ...model,id:'sam-tet-som-a5',name:'SẮM TẾT SỚM · A5 (2 Ô/A4)',
+    note:'2 ô A5 nằm ngang, cắt đôi chính giữa tờ A4; QR riêng từng ô.',
+    thumbnail:'/assets/ncn-popup/media/sam-tet-som-a5.svg',
+    variants:[{layout:tetA5Layout.id,size:tetA5Layout.size}]
+  };
+  const models=[model,halfModel].filter(item=>!data.models.some(existing=>existing.id===item.id));
+  const layouts=[tetPriceLayout,tetA5Layout].filter(item=>!data.layouts.some(existing=>existing.id===item.id));
+  if(!models.length&&!layouts.length)return data;
+  return {...data,models:[...models,...data.models],layouts:[...layouts,...data.layouts]};
 }

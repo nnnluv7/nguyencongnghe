@@ -114,7 +114,7 @@ export function createPopupApp({app,data,doc=document,win=window,fetcher=fetch})
     setURL(source);
     cataloguePreview.clear();
     $('st-model-title').textContent=model.name;
-    $('st-model-group').textContent=groupName(model.group)+(model.id==='sam-tet-som'?' · Đen trắng · 105 × 99 mm/ô':'');
+    $('st-model-group').textContent=groupName(model.group)+(model.id==='sam-tet-som'?' · Đen trắng · 105 × 99 mm/ô':model.id==='sam-tet-som-a5'?' · Đen trắng · 2 ô A5 bằng nhau trên A4':'');
     $('st-size').innerHTML=model.variants.map(v=>`<option value="${v.layout}">${escapeHTML(v.size)}</option>`).join('');
     $('st-size').value=layout.id;$('st-size').disabled=model.variants.length===1;
     direct.open({scroll});
