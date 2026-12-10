@@ -44,7 +44,13 @@ try{
       await frame.locator(`[data-ncn-copy="${i}"][data-field="1"]`).fill(i===0?'99.990.000đ':`${i+1}.990.000đ`);
     }
     await frame.locator('[data-ncn-copy="5"][data-field="1"]').press('Tab');
-    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#st-download').click()]);
+    if(width<960)await page.getByRole('button',{name:'Nhập nội dung',exact:true}).click();
+    let download;
+    try{[download]=await Promise.all([page.waitForEvent('download',{timeout:10000}),page.locator('#st-download').click()]);}
+    catch(error){
+      console.error(JSON.stringify({errors,status:await page.locator('[role=status]').allTextContents(),body:(await page.locator('body').innerText()).slice(-2500)}));
+      throw error;
+    }
     const html=await readFile(await download.path(),'utf8');
     assert.equal((html.match(/<article class="ncn-tet-label">/g)||[]).length,6);
     assert.ok(html.includes('value="99.990.000đ"'));
