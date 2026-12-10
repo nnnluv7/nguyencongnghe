@@ -5,8 +5,10 @@ import {rowsForValidation} from '../ncn-direct/preview.js?v=20261015-direct-1';
 import {catalogueURL,loadSpreadsheet} from '../ncn-tool-resources.js';
 import {createCatalogueNavigation} from '../ncn-direct/catalogue-navigation.js';
 import {printDocument} from '../ncn-direct/print.js';
+import {withTetPriceTemplate} from './tet.js';
 
 export function createPopupApp({app,data,doc=document,win=window,fetcher=fetch}) {
+  data=withTetPriceTemplate(data);
   const $=id=>doc.getElementById(id);
   let model=null,layout=null,rows=[],selected=0,group='all',paper='A4',counter=0,timer=null,previewIndex=0;
   let industry='',header='grq',catalogueTitle='grq';
@@ -102,13 +104,17 @@ export function createPopupApp({app,data,doc=document,win=window,fetcher=fetch})
     if(layout.titleSlot&&data.titles.find(t=>t.id===header)?.available?.[layout.titleSlot]===false)header='grq';
     for(const option of $('pp-title').options)option.disabled=!!layout.titleSlot&&data.titles.find(t=>t.id===option.value)?.available?.[layout.titleSlot]===false;
     $('pp-title').value=header;
-    paper=previous?.paper||layout.defaultPaper;$('st-paper').value=paper;
+    paper=previous?.paper||layout.defaultPaper;
+    const allowedPapers=layout.papers||['A4','A5'];
+    if(!allowedPapers.includes(paper))paper=layout.defaultPaper;
+    for(const option of $('st-paper').options)option.disabled=!allowedPapers.includes(option.value);
+    $('st-paper').disabled=allowedPapers.length===1;$('st-paper').value=paper;
     if(previous){rows=structuredClone(previous.rows);selected=Math.min(previous.selected,rows.length-1);previewIndex=previous.previewIndex||0;}
     else{rows=[defaultRow(layout,`row-${++counter}`)];selected=0;previewIndex=0;}
     setURL(source);
     cataloguePreview.clear();
     $('st-model-title').textContent=model.name;
-    $('st-model-group').textContent=groupName(model.group);
+    $('st-model-group').textContent=groupName(model.group)+(model.id==='sam-tet-som'?' · Đen trắng · 105 × 99 mm/ô':'');
     $('st-size').innerHTML=model.variants.map(v=>`<option value="${v.layout}">${escapeHTML(v.size)}</option>`).join('');
     $('st-size').value=layout.id;$('st-size').disabled=model.variants.length===1;
     direct.open({scroll});
