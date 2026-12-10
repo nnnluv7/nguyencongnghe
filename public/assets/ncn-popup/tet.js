@@ -1,4 +1,4 @@
-import QRCode from 'qrcode/lib/core/qrcode.js';
+import {create as createQR} from './qr-engine.js';
 import {copyAt} from '../ncn-direct/preview.js?v=20261015-direct-1';
 
 // One A4 sheet, six equal 105 × 99 mm labels.
@@ -16,7 +16,7 @@ function qrMarkup(value,{strict=true}={}) {
   if(qrCache.has(number))return qrCache.get(number);
   // Numeric strings stay strings, including every leading zero. Four clear
   // modules around the symbol keep printed codes easy to scan after cutting.
-  const {modules}=QRCode.create(number,{errorCorrectionLevel:'M'}),size=modules.size;
+  const {modules}=createQR(number,{errorCorrectionLevel:'M'}),size=modules.size;
   let path='';
   for(let y=0;y<size;y++){
     for(let x=0;x<size;){
