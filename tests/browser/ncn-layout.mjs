@@ -49,7 +49,7 @@ const fits=async p=>{const size=await p.evaluate(()=>({w:innerWidth,actual:docum
 // markup as well as the visible tools so the display order never shifts a pair.
 const expectedHomeArt={
  audio:'0% 0%',cash:'25% 0%','cash-fund':'0% 0%',insurance:'50% 0%','lucky-wheel':'75% 0%',sticker:'100% 0%',
- 'popup-a7':'0% 25%',sales:'50% 25%','customer-service':'',fifo:'75% 25%',inventory:'100% 25%',
+ 'popup-a7':'0% 25%','tet-2027':'25% 25%',sales:'50% 25%','customer-service':'',fifo:'75% 25%',inventory:'100% 25%',
  qr:'0% 50%',decor:'25% 50%','ncn-arcade':'50% 50%','flappy-bird':'75% 50%',event:'100% 50%',
  gvgs:'0% 75%','ran-luot':'25% 75%','ca-lon-nuot-ca-be':'50% 75%',pikachu:'75% 75%','xep-hinh':'100% 75%',
  'ban-bong':'0% 100%','dao-vang':'25% 100%','ghep-khoi':'50% 100%'
