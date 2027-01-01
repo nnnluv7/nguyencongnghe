@@ -10,6 +10,7 @@ import {AUDIO_MIC,withAudioTool} from '../ncn-audio/shared.js';
 import {CASH_FUND_ICON,withCashFundTool} from './cash-fund-tool.js';
 import {withCustomerTool} from '../ncn-customer/shared.js';
 import {withMergedPopup,mergedPopupId} from './popup-tool.js';
+import {withTetTool} from './tet-tool.js';
 import {HOME_TOOL_PREVIEWS,homeCardArt} from './home-card-art.js';
 import {installCardRotation} from './card-rotation.js';
 /* NCN portal: navigation and local display preferences. VIP authorization stays on the server. */
@@ -79,7 +80,7 @@ export function createTheme({doc=document,win=window,config,catalog=win.CG_CATAL
   const imageURL=value=>preview&&win.NCN_THEME_PREVIEW_ASSETS?.[value]||(value==='/assets/ncn-theme/logo.png'?doc.querySelector('link[data-ncn-logo-asset]')?.getAttribute('href'):null)||safeHref(value);
   const previewLinks=root=>{if(preview)(root||doc).querySelectorAll('.ncn-ui a[href^="/"],a.ncn-search-result[href^="/"],a.ncn-search-all[href^="/"]').forEach(a=>{a.href='https://nguyencongnghe.com'+a.getAttribute('href');a.target='_blank';a.rel='noopener';});};
   const groups=(Array.isArray(cfg.groups)?cfg.groups:[]).filter(g=>g&&typeof g.id==='string'&&g.name);
-  const tools=orderTools(withCustomerTool(withMergedPopup(withCashFundTool(withAudioTool(cfg.tools)))).filter(t=>t&&/^[a-z0-9-]+$/i.test(t.id)&&t.title&&safeHref(t.href)).map(t=>({...t,href:safeHref(t.href)})));
+  const tools=orderTools(withTetTool(withCustomerTool(withMergedPopup(withCashFundTool(withAudioTool(cfg.tools))))).filter(t=>t&&/^[a-z0-9-]+$/i.test(t.id)&&t.title&&safeHref(t.href)).map(t=>({...t,href:safeHref(t.href)})));
   const toolIds=new Set(tools.map(t=>t.id));
   const visibleTools=()=>tools;
   let rows=normalizeCatalog(catalog);
