@@ -100,6 +100,7 @@ try{
   const catalogues=[
     ['/popup-a7/','btn-giam','st','giam-gia','BÀN TRẢI NGHIỆM'],
     ['/popup-a7/','ml-giam','st','giam-gia','MÁY LẠNH','ML'],
+    ['/popup-a7/','quat-gio','st','giam-gia','Quạt Gió','QG'],
     ['/sticker/','gg2','st','thong-tin','Gạch giá'],
     ['/ban-hang/','sales-bh-giao-hang','nt','ban-hang','BẢO HÀNH'],
     ['/trang-tri/','decor-buom-2','nt','buom','BƯỚM']
@@ -115,10 +116,12 @@ try{
     await desktop.goto(base+path);
     await desktop.locator('[data-ready=true] .st-cards .st-card').first().waitFor();
     if(path==='/popup-a7/'){
-      assert.equal(await desktop.locator('#st-cards .st-card').count(),37);
+      assert.equal(await desktop.locator('#st-cards .st-card').count(),38);
       assert.equal(await desktop.locator('[data-card-model="sam-tet-som"]').count(),1);
       assert.equal(await desktop.locator('[data-card-model="sam-tet-som-a5"]').count(),1);
-      assert.equal(await desktop.locator('#st-cards .pp-industry > h3').count(),7);
+      assert.equal(await desktop.locator('[data-card-model="quat-gio"]').count(),1);
+      assert.equal(await desktop.locator('#pp-industries [data-industry="QG"]').textContent(),'Quạt Gió');
+      assert.equal(await desktop.locator('#st-cards .pp-industry > h3').count(),8);
       if(industry)await desktop.locator('#pp-industries [data-industry="'+industry+'"]').click();
     }
     await desktop.locator('#'+prefix+'-groups [data-group="'+group+'"]').click();
@@ -222,6 +225,21 @@ try{
   await phone.waitForFunction(img=>img.naturalWidth>0&&getComputedStyle(img).opacity==='1',await goldenSample.elementHandle());
   assert.deepEqual(catalogueErrors,[]);
   console.log('PASS Popup A7 touch preview uses the real installment layout and returns to its card');
+  await phone.goto(base+'/popup-a7/?mau=quat-gio');
+  await phone.locator('#st-workspace').waitFor();
+  const fan=phone.frameLocator('#st-preview');
+  for(const [field,value]of [['Tên sản phẩm','QUẠT LỬNG ASIA'],['Model','VY628890'],['Giá gốc','900.000'],['Giá bán','490.000']])await fan.getByRole('textbox',{name:field,exact:true}).fill(value);
+  await phone.locator('#st-model-title').tap();
+  assert.equal(await fan.locator('.fan-price-leading').textContent(),'490');
+  assert.equal(await fan.locator('.fan-price-suffix').textContent(),'.000đ');
+  assert.match(await phone.locator('#st-summary').textContent(),/1 tờ A4 ngang/);
+  await phone.getByRole('button',{name:'Nhập nội dung',exact:true}).click();
+  const fanDownload=phone.waitForEvent('download');await phone.locator('#st-download').tap();
+  const fanHTML=await readFile(await (await fanDownload).path(),'utf8');
+  assert.match(fanHTML,/@page\{size:A4 landscape;margin:0\}/);assert.match(fanHTML,/>490<\/span>/);assert.doesNotMatch(fanHTML,/data-ncn-copy=|data-fan-copy=/);
+  assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(catalogueErrors,[]);
+  console.log('PASS Quạt Gió phone input and offline A4 landscape download');
   await phone.close();
 
   const rotating=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});

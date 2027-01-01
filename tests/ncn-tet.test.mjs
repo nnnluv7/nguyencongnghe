@@ -63,3 +63,13 @@ test('print fonts are bundled locally with licenses and every exported asset can
  for(const family of ['baloo2','bevietnampro','pacifico','paytoneone'])await access('public/assets/ncn-tet/fonts/'+family+'-OFL.txt');
  const layout=layoutFor('st_oct'),html=renderDocument(layout,[defaultRow(layout)],{preview:true,fontCSS:css,assets:Object.fromEntries(urls.map(url=>[url,'data:font/woff2;base64,AA==']))});assert.doesNotMatch(html,/url\(\/assets\//);assert.match(html,/data:font\/woff2/);
 });
+test('independent numbered envelope groups each begin with their entered starting number',()=>{
+ const layout=layoutFor('tt_lixiloc'),a=defaultRow(layout,'a'),b=defaultRow(layout,'b');a.qty=2;a.values[0]='7';b.qty=2;b.values[0]='100';
+ const html=renderDocument(layout,[a,b]);for(const n of ['0007','0008','0100','0101'])assert.match(html,new RegExp('>'+n+'<'));
+ assert.doesNotMatch(html,/>0102<|>0103</);
+});
+test('discount preview has a stable update target even before the first real reduction',()=>{
+ const layout=layoutFor('gp_a7'),row=defaultRow(layout);row.qty=1;row.values=['Tivi','12.990.000','9.990.000',''];
+ let html=renderDocument(layout,[row],{settings:{giamNgay:true}});assert.match(html,/data-tet-savings/);assert.match(html,/>3\.000\.000</);
+ row.values[2]='12.990.000';html=renderDocument(layout,[row],{settings:{giamNgay:true}});assert.match(html,/data-tet-savings style="display:none/);
+});

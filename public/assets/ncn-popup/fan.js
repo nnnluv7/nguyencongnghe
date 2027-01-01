@@ -2,7 +2,7 @@ import {copyAt} from '../ncn-direct/preview.js';
 import {escapeHTML} from './core.js';
 
 // Keep full dong amounts in the shared editor/CSV. Only the printed typography
-// separates the final three digits, as on the user's yellow fan price boards.
+// separates the final three digits, as on the user's fan price boards.
 export function fanPriceParts(value){
   const text=String(value??'').trim();
   if(!text)return {leading:'',suffix:''};
@@ -62,8 +62,8 @@ export const fanA4Layout={
   prototype:`<article class="fan-label"><header class="fan-heading"><input type="text" class="fan-product" data-field="0" readonly aria-label="Tên sản phẩm"><input type="text" class="fan-model" data-field="1" readonly aria-label="Model"></header><input type="text" class="fan-old-price" data-field="2" readonly aria-label="Giá gốc"><div class="fan-price-wrap"><input type="text" class="fan-price-input" data-field="3" readonly aria-label="Giá bán"><!--fan-price--></div></article>`,
   css:`
   .ncn-sheet > .paper{inset:0;margin:0;width:100%;height:100%;transform:none}
-  .fan-sheet{width:100%;height:100%;margin:0;padding:0;background:#fff000;color:#000}
-  .fan-label{display:flex;flex-direction:column;align-items:stretch;width:100%;height:100%;padding:10mm 12mm 8mm;overflow:hidden;background:#fff000;color:#000;font-family:'Times New Roman',Times,serif;font-weight:700;text-align:center}
+  .fan-sheet{width:100%;height:100%;margin:0;padding:0;background:#fff;color:#000}
+  .fan-label{display:flex;flex-direction:column;align-items:stretch;width:100%;height:100%;padding:10mm 12mm 8mm;overflow:hidden;background:#fff;color:#000;font-family:'Times New Roman',Times,serif;font-weight:700;text-align:center}
   .fan-label input[type=text]{display:block;width:100%;min-width:0;flex-shrink:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#000;font-family:inherit;font-weight:700;text-align:center;line-height:1.15}
   .fan-heading{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:42mm;flex:0 0 42mm}
   .fan-label input.fan-product{height:21mm;font-size:56px;text-transform:uppercase}
@@ -86,8 +86,8 @@ export const fanA4Layout={
 };
 
 export function withFanPriceTemplate(data){
-  const model={id:'quat-gio',name:'QUẠT GIÓ · BẢNG GIÁ VÀNG',group:'giam-gia',industry:'QG',size:'A4 ngang',small:false,
-    note:'Nền vàng, giá gốc gạch ngang, giá bán lớn. Nhập giá đầy đủ, ví dụ 490.000.',
+  const model={id:'quat-gio',name:'QUẠT GIÓ · BẢNG GIÁ A4',group:'giam-gia',industry:'QG',size:'A4 ngang',small:false,
+    note:'Nền trắng, chữ đen, giá gốc gạch ngang, giá bán lớn. Nhập giá đầy đủ, ví dụ 490.000.',
     thumbnail:'/assets/ncn-popup/media/quat-gio-a4-vang.svg',cover:'/assets/ncn-popup/media/quat-gio-a4-vang.svg',
     variants:[{layout:fanA4Layout.id,size:fanA4Layout.size}]};
   const industries=data.industries.some(item=>item.id==='QG')?data.industries:[...data.industries.slice(0,-1),{id:'QG',name:'Quạt Gió'},...data.industries.slice(-1)];
