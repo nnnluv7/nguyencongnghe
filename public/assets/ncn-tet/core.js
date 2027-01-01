@@ -20,7 +20,7 @@ const variants={
 const field=(key,label,initial='',extra={})=>({key,label,initial,example:initial,fontSize:16,maxLength:160,...extra});
 function fieldsFor(model){
  if(model.use==='rows')return [
-  field('ten','Tên sản phẩm','',{example:'TÊN SẢN PHẨM',required:!model.noProgramme}),
+  field('ten','Tên sản phẩm','',{example:'TÊN SẢN PHẨM',required:!model.noProgramme,hidden:model.noProgramme}),
   field('goc','Giá gốc','',{example:'12.990.000',inputMode:'numeric',hidden:model.noProgramme}),
   field('ban','Giá còn','',{example:'9.990.000',inputMode:'numeric',required:true}),
   field('kem','Ưu đãi riêng','',{example:'Để trống để dùng ưu đãi chung',hidden:model.noProgramme})
@@ -92,9 +92,9 @@ export function expandedCopies(layout,rows,settings={}){
   const state=stateFor(layout,row,settings),letters=layout.letterItems?engine.letters(state):null;
   for(let repeat=0;repeat<row.qty;repeat++){
    if(letters)for(const letter of letters)copies.push({row,state,data:letter});
-   else copies.push({row,state,data:layout.use==='rows'?{ten:row.values[0],goc:row.values[1],ban:row.values[2],kem:row.values[3]}:{i:copies.length}});
+   else copies.push({row,state,data:layout.use==='rows'?{ten:row.values[0],goc:row.values[1],ban:row.values[2],kem:row.values[3]}:{i:repeat}});
+   if(copies.length>1500)throw Error('Mỗi lượt in tối đa 1500 mẫu.');
   }
-  if(copies.length>1500)throw Error('Mỗi lượt in tối đa 1500 mẫu.');
  }
  if(Math.ceil(copies.length/layout.perPage)>300)throw Error('Mỗi lượt in tối đa 300 tờ.');
  return copies;
@@ -137,6 +137,7 @@ html{box-sizing:border-box;color-scheme:light}*,*::before,*::after{box-sizing:in
 .ncn-sheet{width:${size.w}mm;height:${size.h}mm;background:#fff;position:relative;overflow:hidden;margin:0 auto 18px;break-after:page;page-break-after:always}.ncn-sheet:last-child{break-after:auto;page-break-after:auto}
 .tet-grid{position:absolute;display:grid}.tet-cell{position:relative;overflow:hidden}.tet-cut{outline:1px dashed #9a9a9a;outline-offset:-.5px}.tet-art{position:absolute;left:0;top:0;transform-origin:0 0}
 .tet-inline-input{font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit;text-shadow:inherit;text-align:inherit;vertical-align:baseline;border:0;border-radius:0;background:transparent;padding:0;margin:0;outline:1px dashed #2869c655;max-width:100%;min-width:0;appearance:none;-webkit-appearance:none}.tet-inline-input:focus{outline:2px solid #2869c6;background:#eaf0ff}.tet-inline-input::placeholder{color:inherit;opacity:.5}
+.tet-formatted-slot{position:relative;display:inline-block}.tet-formatted-slot .tet-inline-input{position:absolute;inset:0;width:100%!important;height:100%;color:transparent;caret-color:transparent;text-shadow:none}.tet-formatted-slot .tet-inline-input:focus{color:inherit;caret-color:#243dce}.tet-formatted-slot .tet-inline-input[data-ncn-active]:not(:focus){background:transparent!important}.tet-formatted-slot:focus-within .tet-formatted-price,.tet-formatted-slot:focus-within+span{visibility:hidden}.tet-formatted-price.is-empty{opacity:.45}
 @page{size:A4 ${size.orientation};margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{body{background:#fff}.ncn-sheet{margin:0}.tet-inline-input{outline:0}.tet-inline-input::placeholder{color:transparent}}
 </style></head><body>`+body+'</body></html>';
 }
@@ -147,6 +148,10 @@ function syncPricePreview(doc,rows,layout){
   const signature=JSON.stringify([row.values,row.scales,layout.previewSettings]),changed=previewCells.get(cell)!==signature;
   let fresh;
   if(changed){fresh=doc.createElement('template');fresh.innerHTML=renderCell(layout,row,{settings:layout.previewSettings,index});previewCells.set(cell,signature);}
+  if(fresh){
+   const savings=cell.querySelector('[data-tet-savings]'),source=fresh.content.querySelector('[data-tet-savings]');
+   if(savings&&source){savings.innerHTML=source.innerHTML;savings.setAttribute('style',source.getAttribute('style')||'');}
+  }
   for(const slot of cell.querySelectorAll('[data-tet-field]')){
    const field=Number(slot.dataset.tetField);if(field>3)continue;
    slot.style.fontSize=(row.scales[field]??100)+'%';
@@ -160,8 +165,16 @@ function syncPricePreview(doc,rows,layout){
     input.placeholder=['TÊN SẢN PHẨM','000.000','000.000','Ưu đãi'][field];if(field===1||field===2)input.inputMode='numeric';slot.replaceChildren(input);
    }
    const value=row.values[field]||'';if(input.value!==value)input.value=value;
-   const numeric=input.value||'000.000',width=(numeric.match(/\d/g)||[]).length*.68+(numeric.match(/[.,]/g)||[]).length*.3+.1;
+   const numeric=input.value||'000.000',width=[...numeric].reduce((n,ch)=>n+(/[.,\s]/.test(ch)?.3:.68),.1);
    input.style.width=(field===0||field===3)?'100%':Math.max(1,width)+'em';
+   if(field===1||field===2){
+    slot.classList.add('tet-formatted-slot');let mirror=slot.querySelector('.tet-formatted-price');
+    if(!mirror){mirror=doc.createElement('span');mirror.className='tet-formatted-price';mirror.setAttribute('aria-hidden','true');slot.prepend(mirror);}
+    if(fresh)mirror.textContent=fresh.content.querySelector('[data-tet-field="'+field+'"]')?.textContent||'';
+    mirror.classList.toggle('is-empty',!value);
+    const formatted=mirror.textContent||'',units=[...formatted].reduce((n,ch)=>n+(/\d/.test(ch)?.68:.3),0);
+    input.style.fontSize=Math.min(1,units/Math.max(1,width))+'em';
+   }
   }
  }
 }

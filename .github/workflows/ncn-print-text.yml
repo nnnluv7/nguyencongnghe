@@ -5,11 +5,13 @@ on:
       - 'public/**/*.html'
       - 'public/assets/ncn-sticker/**'
       - 'public/assets/ncn-popup/**'
+      - 'public/assets/ncn-tet/**'
       - 'public/assets/ncn-store-tools/**'
       - 'public/assets/ncn-direct/**'
       - 'netlify/lib/ncn-*-private/**'
       - 'tests/browser/ncn-print-text.mjs'
       - 'tests/browser/ncn-print-defaults.mjs'
+      - 'tests/browser/ncn-print-audit.mjs'
       - 'tests/browser/ncn-print-return.mjs'
       - 'tests/browser/ncn-print-history.mjs'
       - '.github/workflows/ncn-print-text.yml'
@@ -19,11 +21,13 @@ on:
       - 'public/**/*.html'
       - 'public/assets/ncn-sticker/**'
       - 'public/assets/ncn-popup/**'
+      - 'public/assets/ncn-tet/**'
       - 'public/assets/ncn-store-tools/**'
       - 'public/assets/ncn-direct/**'
       - 'netlify/lib/ncn-*-private/**'
       - 'tests/browser/ncn-print-text.mjs'
       - 'tests/browser/ncn-print-defaults.mjs'
+      - 'tests/browser/ncn-print-audit.mjs'
       - 'tests/browser/ncn-print-return.mjs'
       - 'tests/browser/ncn-print-history.mjs'
       - '.github/workflows/ncn-print-text.yml'
@@ -50,11 +54,17 @@ jobs:
         env:
           NCN_PRINT_BROWSER: ${{ matrix.engine }}
         run: node tests/browser/ncn-print-history.mjs
+      - name: Audit Tet and fan print tools on desktop and phone
+        env:
+          NCN_PRINT_BROWSER: ${{ matrix.engine }}
+        run: node tests/browser/ncn-print-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ncn-print-history-${{ matrix.engine }}
-          path: artifacts/print-history/
+          path: |
+            artifacts/print-history/
+            artifacts/print-audit-${{ matrix.engine }}/
           retention-days: 14
   text:
     runs-on: ubuntu-24.04

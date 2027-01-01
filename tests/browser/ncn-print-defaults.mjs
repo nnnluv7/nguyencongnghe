@@ -233,6 +233,7 @@ try{
   assert.equal(await fan.locator('.fan-price-leading').textContent(),'490');
   assert.equal(await fan.locator('.fan-price-suffix').textContent(),'.000đ');
   assert.match(await phone.locator('#st-summary').textContent(),/1 tờ A4 ngang/);
+  await phone.getByRole('button',{name:'Nhập nội dung',exact:true}).click();
   const fanDownload=phone.waitForEvent('download');await phone.locator('#st-download').tap();
   const fanHTML=await readFile(await (await fanDownload).path(),'utf8');
   assert.match(fanHTML,/@page\{size:A4 landscape;margin:0\}/);assert.match(fanHTML,/>490<\/span>/);assert.doesNotMatch(fanHTML,/data-ncn-copy=|data-fan-copy=/);

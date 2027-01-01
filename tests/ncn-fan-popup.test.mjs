@@ -14,13 +14,13 @@ test('fan board adds a Quạt Gió section while preserving every current model 
  assert.equal(data.models.at(-1).industry,'QG');assert.equal(data.models.at(-1).variants[0].layout,fanA4Layout.id);
  assert.ok(existsSync('public'+data.models.at(-1).thumbnail));assert.equal(withFanPriceTemplate(data),data);
 });
-test('yellow fan board is a complete 297 × 210 mm A4 sheet and old orientations stay intact',()=>{
+test('white fan board is a complete 297 × 210 mm A4 sheet and old orientations stay intact',()=>{
  assert.deepEqual(paperSize(fanA4Layout,'A4'),{w:297,h:210,orientation:'landscape',ratio:1});
  assert.deepEqual(paperSize(catalogue.layouts.find(x=>x.id==='tvtl-giam-a5'),'A5'),{w:210,h:148,orientation:'landscape',ratio:1});
  assert.deepEqual(paperSize(catalogue.layouts.find(x=>x.id==='tvtl-giam-a5'),'A4'),{w:210,h:297,orientation:'portrait',ratio:1});
  const row=defaultRow(fanA4Layout),html=renderDocument(fanA4Layout,[row]);
  assert.equal(row.qty,1);assert.deepEqual(fanA4Layout.papers,['A4']);
- assert.match(html,/@page\{size:A4 landscape;margin:0\}/);assert.match(html,/width:297mm;height:210mm/);assert.match(html,/background:#fff000/);
+ assert.match(html,/@page\{size:A4 landscape;margin:0\}/);assert.match(html,/width:297mm;height:210mm/);assert.match(html,/background:#fff/);
  assert.match(html,/text-decoration:line-through/);assert.doesNotMatch(html,/value="490\.000"|>490<|data-fan-copy=/);
 });
 test('price hierarchy preserves exact dong values, zero and amounts beyond number precision',()=>{
