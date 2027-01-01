@@ -6,9 +6,10 @@ import {catalogueURL,loadSpreadsheet} from '../ncn-tool-resources.js';
 import {createCatalogueNavigation} from '../ncn-direct/catalogue-navigation.js';
 import {printDocument} from '../ncn-direct/print.js';
 import {withTetPriceTemplate} from './tet.js';
+import {withFanPriceTemplate} from './fan.js';
 
 export function createPopupApp({app,data,doc=document,win=window,fetcher=fetch}) {
-  data=withTetPriceTemplate(data);
+  data=withFanPriceTemplate(withTetPriceTemplate(data));
   const $=id=>doc.getElementById(id);
   let model=null,layout=null,rows=[],selected=0,group='all',paper='A4',counter=0,timer=null,previewIndex=0;
   let industry='',header='grq',catalogueTitle='grq';
