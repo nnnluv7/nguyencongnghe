@@ -1,8 +1,8 @@
 export const TET_TOOL={
   id:'tet-2027',
   title:'Tết Giảm Sốc 2027',
-  description:'Popup và sticker Tết 2027, bản màu và trắng đen, xếp sẵn khổ A4.',
-  href:'https://ntb-thietke.pages.dev/tet',
+  description:'42 mẫu Tết: popup, sticker và trang trí. Nhập trực tiếp trên mẫu, in màu hoặc trắng đen theo khổ A4.',
+  href:'/tet/',
   group:'in-an',icon:'sticker',tone:'coral',access:'public'
 };
 

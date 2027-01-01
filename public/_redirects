@@ -470,6 +470,9 @@
 /donate/  /.netlify/functions/ncn-site-page?page=donate%2Findex.html  200!
 /donate  /.netlify/functions/ncn-site-page?page=donate%2Findex.html  200!
 /donate/index.html  /.netlify/functions/ncn-site-page?page=donate%2Findex.html  200!
+/tet/index.html  /.netlify/functions/ncn-site-page?page=tet%2Findex.html  200!
+/tet/  /.netlify/functions/ncn-site-page?page=tet%2Findex.html  200!
+/tet  /.netlify/functions/ncn-site-page?page=tet%2Findex.html  200!
 # END NCN PUBLIC SHELL
 
 # Customer service and public user-manual albums.
