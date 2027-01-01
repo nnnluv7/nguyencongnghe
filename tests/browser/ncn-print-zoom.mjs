@@ -64,6 +64,16 @@ try{
    await page.setViewportSize({width,height:900});
    await stable(path+' viewport '+width);
   }
+  if(engine==='chromium'){
+   const cdp=await context.newCDPSession(page);
+   const original=await page.locator('#st-preview').getAttribute('style');
+   for(const scale of [1.25,2,1]){
+    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:scale});
+    await stable(path+' pinch '+scale);
+    assert.equal(await page.locator('#st-preview').getAttribute('style'),original,'pinch zoom must not trigger compensating paper scaling');
+   }
+   await cdp.detach();
+  }
   // A resize event with unchanged dimensions must not keep rewriting the
   // preview. In particular, its own height changes cannot start another fit.
   const mutations=await page.evaluate(async()=>{
