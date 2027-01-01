@@ -12,6 +12,7 @@ on:
       - 'tests/browser/ncn-print-text.mjs'
       - 'tests/browser/ncn-print-defaults.mjs'
       - 'tests/browser/ncn-print-audit.mjs'
+      - 'tests/browser/ncn-print-zoom.mjs'
       - 'tests/browser/ncn-print-return.mjs'
       - 'tests/browser/ncn-print-history.mjs'
       - '.github/workflows/ncn-print-text.yml'
@@ -28,6 +29,7 @@ on:
       - 'tests/browser/ncn-print-text.mjs'
       - 'tests/browser/ncn-print-defaults.mjs'
       - 'tests/browser/ncn-print-audit.mjs'
+      - 'tests/browser/ncn-print-zoom.mjs'
       - 'tests/browser/ncn-print-return.mjs'
       - 'tests/browser/ncn-print-history.mjs'
       - '.github/workflows/ncn-print-text.yml'
@@ -37,7 +39,7 @@ permissions:
 jobs:
   history:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -58,6 +60,10 @@ jobs:
         env:
           NCN_PRINT_BROWSER: ${{ matrix.engine }}
         run: node tests/browser/ncn-print-audit.mjs
+      - name: Verify zoom settles without resize feedback
+        env:
+          NCN_PRINT_BROWSER: ${{ matrix.engine }}
+        run: node tests/browser/ncn-print-zoom.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,6 +71,7 @@ jobs:
           path: |
             artifacts/print-history/
             artifacts/print-audit-${{ matrix.engine }}/
+            artifacts/print-zoom-${{ matrix.engine }}/
           retention-days: 14
   text:
     runs-on: ubuntu-24.04

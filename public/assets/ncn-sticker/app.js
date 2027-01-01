@@ -194,8 +194,6 @@ export function createStickerApp({app,data,doc=document,win=window,fetcher=fetch
       rows=imported;selected=0;previewIndex=0;showFields();updatePreview();status(`Đã nhập ${rows.length} nội dung. Anh kiểm tra xem trước trước khi in.`);
     }catch(error){status(error.message,true);}finally{event.target.value='';}
   });
-  if(win.ResizeObserver)new win.ResizeObserver(scalePreview).observe($('st-preview-stage'));
-  else win.addEventListener('resize',scalePreview);
   navigation.start();
   app.dataset.ready='true';
   return {chooseModel,updatePreview,output,direct,destroy:()=>{navigation.destroy();direct.destroy();win.clearTimeout(timer);},getState:()=>({model,layout,rows,selected,group,paper,previewIndex}),setRows:next=>{rows=normalizeRows(layout,next);selected=0;previewIndex=0;showFields();updatePreview();}};

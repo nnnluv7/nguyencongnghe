@@ -2,6 +2,7 @@ import {copyAt,editCopy} from './preview.js?v=20261015-direct-1';
 import {printHelp,enhancePrintWorkspace} from './workspace.js?v=20261024-selection-1';
 import {watchPrintReturn} from './print.js';
 import {writeFrame} from './frame.js';
+import {createPaperFit} from './fit.js';
 
 export function createDirectEditor({app,frame,stage,getState,onChange,onSelect,onPage,onPrint,onError,doc=document,win=window}) {
   app.classList.add('ncn-direct-editor');
@@ -45,15 +46,9 @@ export function createDirectEditor({app,frame,stage,getState,onChange,onSelect,o
   const canvas=make('div','ncn-direct-canvas');stage.append(canvas);canvas.append(frame);
   stage.classList.add('ncn-direct-stage');
   const navigation=enhancePrintWorkspace({workspace:grid,preview:grid.querySelector('.st-preview-panel'),rail,controls:toolbar,doc,win});
-  const stageObserver=win.ResizeObserver?new win.ResizeObserver(()=>scale()):null;stageObserver?.observe(stage);
-  function fitScale(){return size?(stage.clientWidth||440)/(size.w*96/25.4):1;}
-  function scale(){
-    if(!size)return;const width=size.w*96/25.4,height=size.h*96/25.4,ratio=fitScale()*zoom;
-    stage.style.aspectRatio=size.w+'/'+size.h;
-    stage.dataset.ncnZoomed=String(zoom>1);
-    canvas.style.width=width*ratio+'px';canvas.style.height=height*ratio+'px';
-    frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${ratio})`;
-  }
+  const sizing=createPaperFit({stage,canvas,frame,getSize:()=>size,getZoom:()=>zoom,win});
+  function fitScale(){return sizing.fitScale();}
+  function scale(){sizing.scale();}
   function markActive({reveal=false}={}){
     if(!child||activeCopy===null||activeField===null)return;
     child.querySelectorAll('[data-ncn-active]').forEach(node=>node.removeAttribute('data-ncn-active'));
@@ -159,5 +154,5 @@ export function createDirectEditor({app,frame,stage,getState,onChange,onSelect,o
       win.scrollTo({top:Math.max(0,win.scrollY+rect.top-space-12),behavior:'instant'});
     }
   }
-  return {render,open,scale,flush,bindDocument,syncValues,getZoom:()=>zoom,destroy:()=>{stopRecovery();childCleanup();stageObserver?.disconnect();navigation?.destroy();listeners.forEach(fn=>fn());toolbar.remove();}};
+  return {render,open,scale,flush,bindDocument,syncValues,getZoom:()=>zoom,destroy:()=>{stopRecovery();childCleanup();sizing.destroy();navigation?.destroy();listeners.forEach(fn=>fn());toolbar.remove();}};
 }
