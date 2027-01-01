@@ -15,8 +15,9 @@ export function printDate(withTime=false,now=new Date()) {
 }
 
 export function paperSize(layout,paper) {
- const landscape=paper==='A5'&&layout.defaultOrientation==='landscape';
- return {w:paper==='A4'||landscape?210:148,h:paper==='A4'?297:landscape?148:210,orientation:landscape?'landscape':'portrait',ratio:paper==='A5'&&!landscape?148/210:1};
+ const landscape=layout.paperOrientations?.[paper]==='landscape'||(paper==='A5'&&layout.defaultOrientation==='landscape');
+ const [short,long]=paper==='A4'?[210,297]:[148,210];
+ return {w:landscape?long:short,h:landscape?short:long,orientation:landscape?'landscape':'portrait',ratio:paper==='A5'&&!landscape?148/210:1};
 }
 
 export function withHeader(layout,titles,selected='grq') {
