@@ -82,6 +82,7 @@ export function createTetApp({app,doc=document,win=window,fetcher=fetch,fontCSS=
   try{
    rows=normalizeRows(layout,rows);const total=expandedCopies(layout,rows,settings).length,pages=Math.max(1,Math.ceil(total/layout.perPage));previewIndex=Math.max(0,Math.min(previewIndex,pages-1));
    const size=paperSize(layout),html=renderDocument(layout,rows,{settings,fontCSS,preview:true,editable:true,pageIndex:previewIndex,pageLimit:1,title:model.name+' · NCN'});
+   layout.previewSettings={...settings};
    direct.render(html,{paperSize:size,pageIndex:previewIndex,pages,editable:layout.use==='rows',editHint:layout.use==='rows'?'Bấm vào tên hoặc giá trên mẫu để sửa riêng từng ô.':'Chỉnh nội dung ở bảng bên cạnh, sau đó bấm In ngay.'});
    $('st-summary').textContent=total+' mẫu · '+pages+' tờ A4 '+(size.orientation==='landscape'?'ngang':'dọc');
    $('st-preview-size').textContent='A4 '+(size.orientation==='landscape'?'ngang':'dọc')+' · '+layout.perPage+' mẫu/tờ';

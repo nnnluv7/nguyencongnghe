@@ -45,7 +45,8 @@ export const models=engine.models.sort((a,b)=>groups.findIndex(g=>g.id===a.group
 export function layoutFor(modelId,variantId){
  const model=models.find(m=>m.id===modelId);if(!model)throw Error('Mẫu Tết không tồn tại.');
  const variant=model.variants.find(v=>v.id===variantId)||model.variants[0],dimensions=engine.describe(modelId,variant.options);
- return {...model,id:variant.id,modelId:model.id,variant,fields:fieldsFor(model),dimensions,perPage:dimensions.grid[0]*dimensions.grid[1],syncPreview:syncPricePreview};
+ const layout={...model,id:variant.id,modelId:model.id,variant,fields:fieldsFor(model),dimensions,perPage:dimensions.grid[0]*dimensions.grid[1]};
+ layout.syncPreview=(doc,rows)=>syncPricePreview(doc,rows,layout);return layout;
 }
 export function paperSize(layout){return layout.dimensions.page==='L'?{w:297,h:210,orientation:'landscape'}:{w:210,h:297,orientation:'portrait'};}
 export function defaultRow(layout,id='row-1'){return {id,qty:layout.letterItems?1:layout.perPage,values:layout.fields.map(f=>f.initial),scales:layout.fields.map(()=>100)};}
@@ -139,18 +140,28 @@ html{box-sizing:border-box;color-scheme:light}*,*::before,*::after{box-sizing:in
 @page{size:A4 ${size.orientation};margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{body{background:#fff}.ncn-sheet{margin:0}.tet-inline-input{outline:0}.tet-inline-input::placeholder{color:transparent}}
 </style></head><body>`+body+'</body></html>';
 }
-function syncPricePreview(doc,rows){
+const previewCells=new WeakMap();
+function syncPricePreview(doc,rows,layout){
  for(const cell of doc.querySelectorAll('[data-tet-copy]')){
   const index=Number(cell.dataset.tetCopy);let row;try{row=copyAt(rows,index).row;}catch{continue;}
+  const signature=JSON.stringify([row.values,row.scales,layout.previewSettings]),changed=previewCells.get(cell)!==signature;
+  let fresh;
+  if(changed){fresh=doc.createElement('template');fresh.innerHTML=renderCell(layout,row,{settings:layout.previewSettings,index});previewCells.set(cell,signature);}
   for(const slot of cell.querySelectorAll('[data-tet-field]')){
    const field=Number(slot.dataset.tetField);if(field>3)continue;
    slot.style.fontSize=(row.scales[field]??100)+'%';
+   if(fresh){
+    let source=fresh.content.querySelector('[data-tet-field="'+field+'"]')?.parentElement,target=slot.parentElement;
+    while(source&&target){if(source.style.fontSize){target.style.fontSize=source.style.fontSize;break;}source=source.parentElement;target=target.parentElement;}
+   }
    let input=slot.querySelector('input');
    if(!input){
     input=doc.createElement('input');input.type='text';input.className='tet-inline-input';input.dataset.ncnCopy=String(index);input.dataset.field=String(field);input.maxLength=160;input.autocomplete='off';input.setAttribute('aria-label',['Tên sản phẩm','Giá gốc','Giá còn','Ưu đãi riêng'][field]);
     input.placeholder=['TÊN SẢN PHẨM','000.000','000.000','Ưu đãi'][field];if(field===1||field===2)input.inputMode='numeric';slot.replaceChildren(input);
    }
-   const value=row.values[field]||'';if(input.value!==value)input.value=value;input.style.width=(field===0||field===3)?'100%':Math.max(3,input.value.length||7)*.67+'em';
+   const value=row.values[field]||'';if(input.value!==value)input.value=value;
+   const numeric=input.value||'000.000',width=(numeric.match(/\d/g)||[]).length*.68+(numeric.match(/[.,]/g)||[]).length*.3+.1;
+   input.style.width=(field===0||field===3)?'100%':Math.max(1,width)+'em';
   }
  }
 }
