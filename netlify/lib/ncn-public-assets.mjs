@@ -70,7 +70,7 @@ export function optimizePublicHTML(html,manifest=deployed){
   const preload=new Set();
   const visit=path=>{if(preload.has(path))return;preload.add(path);for(const child of manifest.dependencies[path]||[])visit(child);};
   entries.forEach(visit);
-  const catalogues=Object.entries(manifest.catalogues||{}).filter(([,data])=>html.includes('id="'+data.app+'"')).map(([source,data])=>{
+  const catalogues=Object.entries(manifest.catalogues||{}).filter(([,data])=>html.includes('id="'+data.app+'"')&&!html.includes('data-ncn-tet-app')).map(([source,data])=>{
     const marker=html.match(new RegExp('<[^>]+\\bid="'+data.app+'"[^>]*>'))?.[0]||'';
     const href=data.sections?.[attr(marker,'data-section')]||data.href;
     return '<link rel="preload" as="fetch" crossorigin="anonymous" data-ncn-catalogue="'+source+'" href="'+href+'">';

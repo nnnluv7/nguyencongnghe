@@ -283,5 +283,8 @@
   "/phuc-vu/hdsd/index.html": "phuc-vu/hdsd/index.html",
   "/admin/bao-cao/": "admin/bao-cao/index.html",
   "/admin/bao-cao": "admin/bao-cao/index.html",
-  "/admin/bao-cao/index.html": "admin/bao-cao/index.html"
+  "/admin/bao-cao/index.html": "admin/bao-cao/index.html",
+  "/tet/index.html": "tet/index.html",
+  "/tet/": "tet/index.html",
+  "/tet": "tet/index.html"
 }
